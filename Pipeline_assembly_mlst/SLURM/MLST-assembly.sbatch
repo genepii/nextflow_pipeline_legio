@@ -198,6 +198,18 @@ for col in ID Year Origin; do
     }
 done
 
+### Check metadata column consistency
+awk -F'\t' '
+    NR == 1 {
+        header_cols = NF
+        next
+    }
+    NF > header_cols {
+        printf "ERROR: Metadata line %d contains %d columns, but the header contains only %d columns\n", NR, NF, header_cols > "/dev/stderr"
+        exit 1
+    }
+' "${metadata_user}" || exit 1
+
 ### Check FASTQs against metadata
 valid_ids=$(tail -n +2 "${metadata_user}" | cut -f1 | tr '\n' '|' | sed 's/|$//')
 while read -r f; do

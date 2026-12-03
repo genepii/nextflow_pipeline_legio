@@ -529,13 +529,12 @@ process MLST_ELGATO {
         -w \
         > ${sample_id}_MLST.tsv
     
-    sed "s/${sample_id}/${sample_id},${params.fastfinder_value}/g" \
-        ${sample_id}_MLST.tsv \
-        | sed 's/\\t/,/g' \
-        | sed 's/,,/,Nvx,/g' \
-        | sed 's/,0,/,FAILED,/g' \
-        | sed 's/,999,/,Nvx,/g' \
-        > ${sample_id}.csv
+    assembly_mlst_fastfinder_output.sh \
+        --input "${sample_id}_MLST.tsv" \
+        --sample "${sample_id}" \
+        --desc "${params.fastfinder_desc}" \
+        --params "${params.fastfinder_value}" \
+        --output "${sample_id}.csv"
     """
 }
 
@@ -1317,54 +1316,6 @@ process MERGE_EXTRACT_ALLELES {
 }
 
 /*
-* Generate a visualisation from chewBBACA results
-* Input   : strain + nb genes + allele TSV
-* Output  : Newick tree file
-* Purpose : QC chewBBACA alleles results
-*/
-process CHEWBBACA_GRAPETREE {
-    label 'maxforks_high', 'mem_low', 'grapetree'
-
-    publishDir "${params.result}/8_Clustering/${strain}_${nb}genes_GrapeTree", mode: 'copy'
-    publishDir "${params.result}/dev/Rsync", mode: 'copy',
-        pattern: "*.nwk"
-
-    input:
-        tuple val(strain),
-            val(nb),
-            path(allele_tsv)
-
-    output:
-        path("${strain}_alleles_${nb}genes*.nwk")
-
-    script:
-    """
-    suffix=""
-    case "${allele_tsv}" in
-        *.extract.tsv) suffix=".extract" ;;
-    esac
-    
-    n_profiles=\$(
-        tail -n +2 ${allele_tsv} |
-        cut -f2- |
-        sort -u |
-        wc -l
-    )
-
-    if [ "\$n_profiles" -lt 2 ]; then
-        echo "Only one unique allelic profile found" \
-            > ${strain}_alleles_${nb}genes\${suffix}.nwk
-        exit 0
-    fi
-
-    grapetree \
-        -p ${allele_tsv} \
-        -m ${params.grape_model} \
-        > ${strain}_alleles_${nb}genes\${suffix}.nwk
-    """
-}
-
-/*
 * Generate a visualisation from El Gato or mompS results
 * Input   : software_name + results CSV
 * Output  : Newick tree file + metadata TSV
@@ -1410,52 +1361,6 @@ process LP_GRAPETREE {
 }
 
 /*
-* Merge user and generated ReporTree MLST alleles tables.
-* Input   : generated MLST alleles TSV
-* Output  : merged MLST alleles TSV + warning report
-* Purpose : retain only shared columns and combine MLST alleles
-*/
-process MERGE_CHEWBBACA_TSV {
-    label 'maxforks_mid', 'cpus_mid', 'python'
-
-    publishDir "${params.result}/dev/Rsync", mode: 'copy',
-        pattern: "*genes_MLSTchewbbaca.tsv"
-    publishDir "${params.result}/dev/7_chewBBACA", mode: 'copy',
-        pattern: "*.*.tsv"
-
-    input:
-        tuple val(strain),
-            val(nb),
-            path(allele_tsv)
-
-    output:
-        tuple val(strain),
-            val(nb),
-            path("${strain}_${nb}genes_MLST.merged.tsv"),
-            emit: mlst
-        path("${strain}_${nb}genes_MLST.warning.tsv")
-        path("${strain}_${nb}genes_MLSTchewbbaca.tsv")
-
-    script:
-    """
-    previous_MLST="${params.rep_partition}/${strain}_${nb}genes_MLSTchewbbaca.tsv"
-
-    if [ -f "\${previous_MLST}" ]; then
-        assembly_mlst_merge_mlst_tsv.py \
-            --old-tsv \${previous_MLST} \
-            --new-tsv ${allele_tsv} \
-            --output-name "${strain}_${nb}genes_MLST.merged.tsv" \
-            --warning "${strain}_${nb}genes_MLST.warning.tsv"
-    else
-        cp ${allele_tsv} "${strain}_${nb}genes_MLST.merged.tsv"
-        echo "No ChewBBACA MLST TSV file given." > "${strain}_${nb}genes_MLST.warning.tsv"
-    fi
-
-    cp "${strain}_${nb}genes_MLST.merged.tsv" "${strain}_${nb}genes_MLSTchewbbaca.tsv"
-    """
-}
-
-/*
 * Prepare inputs for ReporTree visualisation
 * Input   : strain + nb genes + allele TSV
 * Output  : strain + nb genes + allele TSV
@@ -1497,67 +1402,130 @@ process CHEWBBACA_REFORMAT {
 }
 
 /*
-* Merge previous metadata and/or Elgato with user metadata
-* Input   : strain, Elgato metadata TSV, and sample ID list
-* Output  : Merged metadata TSV
-* Purpose : Filter by sample IDs, add Elgato ST for Lp, merge with previous
+* Merge user and generated ReporTree MLST alleles tables.
+* Input   : generated MLST alleles TSV
+* Output  : merged MLST alleles TSV + warning report
+* Purpose : retain only shared columns and combine MLST alleles
 */
-process MERGE_METADATA {
+process MERGE_CHEWBBACA_TSV {
     label 'maxforks_mid', 'cpus_mid', 'python'
-    publishDir "${params.result}/dev/Rsync", mode: 'copy'
+
+    publishDir "${params.result}/dev/Rsync", mode: 'copy',
+        pattern: "*genes_MLSTchewbbaca.tsv"
+    publishDir "${params.result}/dev/Rsync", mode: 'copy',
+        pattern: "*_MLSTmetadata.tsv"
+    publishDir "${params.result}/LOGS", mode: 'copy',
+        pattern: "*.log"
+    publishDir "${params.result}/dev/7_chewBBACA", mode: 'copy',
+        pattern: "*.*.tsv"
 
     input:
-        tuple val(strain), 
-            path(metadata_elgato), 
+        tuple val(strain),
+            val(nb),
+            path(allele_tsv),
             val(samples_list)
-        path(extracted_alleles)
+        path(extracted_genes)
+        path(metadata_elgato)
 
     output:
-        tuple val(strain), path("${strain}_MLSTmetadata.tsv")
+        tuple val(strain),
+            val(nb),
+            path("${strain}_${nb}genes_MLST.merged.tsv"),
+            path("${strain}_MLSTmetadata.tsv"),
+            emit: mlst
+        path("${strain}_${nb}genes_MLST.log")
+        path("${strain}_${nb}genes_MLSTchewbbaca.tsv")
+        path("${strain}_MLSTmetadata.tmp.tsv")
 
     script:
-    def list_modified = samples_list.collect { "'${it}'" }.join(', ')
-
+    def list_samples = samples_list.collect { it.toString() }.join(',')
     """
-    python3 << 'EOF'
-    import os
-    import pandas as pd
+    touch "${strain}_${nb}genes_MLST.merged.tsv"
+    touch "${strain}_MLSTmetadata.tsv"
+    touch "${strain}_${nb}genes_MLST.log"
 
-    samples = [${list_modified}]
+    assembly_mlst_strain_metadata_merged.py \
+        --strain "${strain}" \
+        --meta-user "${params.rep_metadata}" \
+        --meta-elgato "${metadata_elgato}" \
+        --samples "${list_samples}" \
+        --genes "${extracted_genes}" \
+        --output "${strain}_MLSTmetadata.tmp.tsv"
 
-    def read_tsv(file):
-        return pd.read_csv(file, sep="\\t", dtype=str).fillna("NA")
+    previous_MLST="${params.rep_partition}/${strain}_${nb}genes_MLSTchewbbaca.tsv"
+    previous_metadata="${params.rep_partition}/${strain}_MLSTmetadata.tsv"
 
-    user = read_tsv("${params.rep_metadata}")
-    user = user[user["ID"].isin(samples)]
+    # Check whether previous result files exist.
+    if [ ! -f "\${previous_MLST}" ]; then
+        previous_MLST="None"
+    fi
 
-    if "${strain}" == "Lp":
-        elgato = read_tsv("${metadata_elgato}")[["Sample_ID", "ST"]]
-        metadata = elgato.rename(columns={"Sample_ID": "ID"}).merge(
-            user, on="ID", how="left"
-        )
-    else:
-        metadata = user
+    if [ ! -f "\${previous_metadata}" ]; then
+        previous_metadata="None"
+    fi
 
-    alleles = read_tsv("${extracted_alleles}")
-    alleles = alleles[alleles["Sample_ID"].isin(samples)].rename(
-        columns={"Sample_ID": "ID"}
+    assembly_mlst_merge_mlst_tsv.py \
+        --old-tsv \${previous_MLST} \
+        --new-tsv "${allele_tsv}" \
+        --out-tsv "${strain}_${nb}genes_MLST.merged.tsv" \
+        --new-meta "${strain}_MLSTmetadata.tmp.tsv" \
+        --old-meta \${previous_metadata} \
+        --out-meta "${strain}_MLSTmetadata.tsv" \
+        --analyse-id ${params.analyse_ID} \
+        --seq-id ${params.suffix} \
+        --warning "${strain}_${nb}genes_MLST.log"
+
+    cp "${strain}_${nb}genes_MLST.merged.tsv" "${strain}_${nb}genes_MLSTchewbbaca.tsv"
+    """
+}
+
+/*
+* Generate a visualisation from chewBBACA results
+* Input   : strain + nb genes + allele TSV
+* Output  : Newick tree file
+* Purpose : QC chewBBACA alleles results
+*/
+process CHEWBBACA_GRAPETREE {
+    label 'maxforks_high', 'mem_low', 'grapetree'
+
+    publishDir "${params.result}/8_Clustering/${strain}_${nb}genes_GrapeTree", mode: 'copy'
+    publishDir "${params.result}/dev/Rsync", mode: 'copy',
+        pattern: "*.nwk"
+
+    input:
+        tuple val(strain),
+            val(nb),
+            path(allele_tsv),
+            path(metadata)
+
+    output:
+        path("${strain}_${nb}genes*.nwk")
+        path("${metadata}")
+
+    script:
+    """
+    suffix=""
+    case "${allele_tsv}" in
+        *.extract.tsv) suffix=".extract" ;;
+    esac
+    
+    n_profiles=\$(
+        tail -n +2 ${allele_tsv} |
+        cut -f2- |
+        sort -u |
+        wc -l
     )
-    metadata = metadata.merge(alleles, on="ID", how="left")
 
-    previous = "${params.rep_partition}/${strain}_MLSTmetadata.tsv"
-    if os.path.exists(previous):
-        metadata = pd.concat(
-            [read_tsv(previous), metadata]
-        ).drop_duplicates("ID", keep="last")
+    if [ "\$n_profiles" -lt 2 ]; then
+        echo "Only one unique allelic profile found" \
+            > ${strain}_${nb}genes\${suffix}.nwk
+        exit 0
+    fi
 
-    metadata = metadata[["ID"] + [c for c in metadata.columns if c != "ID"]]
-
-    if "ST" not in metadata.columns:
-        metadata.insert(1, "ST", "NA")
-
-    metadata.to_csv("${strain}_MLSTmetadata.tsv", sep="\\t", index=False)
-    EOF
+    grapetree \
+        -p ${allele_tsv} \
+        -m ${params.grape_model} \
+        > ${strain}_${nb}genes\${suffix}.nwk
     """
 }
 
@@ -1573,7 +1541,7 @@ process VISU_REPORTREE {
     publishDir "${params.result}/dev/Rsync", mode: 'copy',
         pattern: "*_*genes_partitions.tsv"
     publishDir "${params.result}/dev/Rsync", mode: 'copy',
-        pattern: "*genes_ReporTree/*.nwk"
+        pattern: "*_*genes_ReporTree.nwk"
     publishDir "${params.result}/8_Clustering", mode: 'copy',
         pattern: "*genes_ReporTree/*"
 
@@ -1587,6 +1555,7 @@ process VISU_REPORTREE {
     output:
         path("${strain}_${nb}genes_ReporTree/*"), emit: folder
         path("${strain}_${nb}genes_partitions.tsv"), emit: partition
+        path("${strain}_${nb}genes_ReporTree.nwk"), emit: tree
 
     script:
     """
@@ -1651,7 +1620,9 @@ process VISU_REPORTREE {
         \$threshold_opts
 
     mv ${strain}${nb}genes* ${strain}_${nb}genes_ReporTree/.
+    
     cp ${strain}_${nb}genes_ReporTree/${strain}${nb}genes_partitions.tsv ${strain}_${nb}genes_partitions.tsv
+    cp ${strain}_${nb}genes_ReporTree/${strain}${nb}genes.nwk ${strain}_${nb}genes_ReporTree.nwk
     """
 }
 

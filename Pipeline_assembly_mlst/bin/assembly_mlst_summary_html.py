@@ -309,7 +309,7 @@ th {
 }
 
 tr:hover td {
-    background-color: #E8EAF6;
+    background-color: #DFE1F2;
 }
 
 tr:hover td:first-child {
@@ -580,6 +580,15 @@ These highlights are intended as visual quality-control indicators and should be
 <div id="Mlst">
 <h2>Assembly &amp; MLST Summary</h2>
 
+<div class="table-description">
+    This table summarizes the genomic assembly metrics and typing results
+    for each sample. It includes assembly statistics as well as species identification 
+    results. It also reports the sequence type (ST) and the allelic profiles of 
+    the corresponding Legionella typing genes. These indicators provide an overview of
+    assembly quality, species identification and strain characterization
+    for each sample.
+</div>
+
 {% for s in strains %}
 <div class="section" id="{{ s }}">
 
@@ -663,6 +672,15 @@ These highlights are intended as visual quality-control indicators and should be
 <div class="section" id="AMR">
 
 <h2>AMR Summary</h2>
+
+<div class="table-description">
+    This table summarizes the antimicrobial resistance (AMR) mutations
+    identified in each sample. It reports the total number of mutated genes,
+    the number of genes with an impact, and the number of mutations located
+    in non-coding regions. These indicators provide an overview of the
+    AMR-associated genetic variations detected in each sample.
+</div>
+<br>
 
 <div class="table-wrapper">
 
@@ -753,9 +771,17 @@ class="amr-alert"
 
 <hr>
 
+
+<!-- Software and parameters -->
 <div class="section" id="Settings">
 
 <h2>Settings - Traceability of software and parameters</h2>
+
+<div class="table-description">
+    Software versions, parameters and execution settings used for this
+    analysis are provided below for traceability and reproducibility.
+</div>
+<br>
 
 <button class="show-button" onclick="toggleSettings(this)">Show</button>
 

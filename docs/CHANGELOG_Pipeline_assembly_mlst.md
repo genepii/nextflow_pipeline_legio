@@ -20,6 +20,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
     - The `min_raw_seq` parameter (config file) specifies the minimum number of sequences required.
 - Added an option to prevent new cgMLSTs from being saved to the ReporTree database. 
     - Also save the database and the NWK trees to a folder specified in the start_*.sh script for manual use, and avoid making any changes to the database used by the pipeline.
+- Added metadata validation to detect rows containing more columns than the header.
 
 ### Changed
 
@@ -41,6 +42,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
     - Group all strains of L. pneumophila under the name L. pneumophila.
     - Depth highlighted < 20X, not 30X as previously stated.
     - Highlighting ‘nan’ values when the El Gato method fails for L. pneumophila samples.
+- Replacement of old cgMLST results based on the sequencing date (retaining the most recent result) and storage of the sequencing date and analysis date in the metadata.
+- Updated Fastfinder CSV generation to support dynamic metadata columns, configurable headers, and standardized MLST status annotations.
 
 ### Fixed
 

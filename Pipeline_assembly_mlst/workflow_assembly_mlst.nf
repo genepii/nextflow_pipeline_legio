@@ -81,7 +81,6 @@ include {
     EXTRACT_ALLELES
     MERGE_EXTRACT_ALLELES
     CHEWBBACA_GRAPETREE
-    MERGE_METADATA
     VISU_REPORTREE
     ASSEMBLY_MLST_SUMMARY_TABLE 
     ASSEMBLY_MLST_SUMMARY_HTML
@@ -523,7 +522,7 @@ workflow {
         }
 
     // Get strain Lb or Lp + Join on sample_id with contig filt 
-    strain_samples_ch = species_ch
+    strain_sample_ch = species_ch
         .map { sample_id, tsv, species, fastani ->
             def strain =
                 species?.contains("L_longbeachae") ? "Lb" :
@@ -536,7 +535,7 @@ workflow {
             strain != null
         }
     
-    strain_contigs_ch = strain_samples_ch
+    strain_contigs_ch = strain_sample_ch
         .join(FILTER_CONTIGS.out)
         .map { sample_id, strain, contig ->
             tuple(strain, contig)
@@ -605,18 +604,12 @@ workflow {
         tuple(strain, nb, allele_tsv, cfg.grapetree, cfg.reportree)
     }
 
-    // Merge previous + new Metadata file for each Strain
-    strain_metadata_samples_ch = strain_samples_ch
+    // Get (strain, list_samples_id)
+    strain_samples_ch = strain_sample_ch
         .map { sample_id, strain ->
             tuple(strain, sample_id)
         }
         .groupTuple()
-        .combine(LP_GRAPETREE_ELGATO.out.metadata)
-        .map { strain, samples_id, metadata_elgato ->
-            tuple(strain, metadata_elgato, samples_id)
-        }
-
-    MERGE_METADATA(strain_metadata_samples_ch, MERGE_EXTRACT_ALLELES.out)
 
     // ---------------------------
     // GrapeTree
@@ -637,13 +630,18 @@ workflow {
             n_lines > 1 && 
             n_cols >= 2
         }
-
     CHEWBBACA_REFORMAT_GRAPETREE(filtered_grapemerge_ch)
-    MERGE_CHEWBBACA_TSV_GRAPETREE(CHEWBBACA_REFORMAT_GRAPETREE.out.mlst)
+
+    grape_allele_meta_ch = CHEWBBACA_REFORMAT_GRAPETREE.out.mlst
+        .join(strain_samples_ch, by: 0)
+
+    MERGE_CHEWBBACA_TSV_GRAPETREE(grape_allele_meta_ch, 
+        MERGE_EXTRACT_ALLELES.out, 
+        LP_GRAPETREE_ELGATO.out.metadata)
 
     // GrapeTree only if at least 2 samples
-    filtered_grapetree_ch = grapetree_ch
-        .filter { strain, nb, allele_tsv ->
+    filtered_grapetree_ch = MERGE_CHEWBBACA_TSV_GRAPETREE.out.mlst
+        .filter { strain, nb, allele_tsv, metadata ->
             def lines = allele_tsv.text.readLines().findAll { it.trim() }
             def n_lines = lines.size()
             def n_cols = n_lines > 0 ? lines[0].split('\t', -1).size() : 0
@@ -674,7 +672,13 @@ workflow {
             n_lines > 1
         }
     CHEWBBACA_REFORMAT_REPORTREE(filtered_chewbbaca_ch)
-    MERGE_CHEWBBACA_TSV_REPORTREE(CHEWBBACA_REFORMAT_REPORTREE.out.mlst)
+
+    reportree_allele_meta_ch = CHEWBBACA_REFORMAT_REPORTREE.out.mlst
+        .join(strain_samples_ch, by: 0)
+
+    MERGE_CHEWBBACA_TSV_REPORTREE(reportree_allele_meta_ch, 
+        MERGE_EXTRACT_ALLELES.out, 
+        LP_GRAPETREE_ELGATO.out.metadata)
 
     // Get cgMLST reference schema
     def lp_lit_map = params.lp_set.collectEntries { cfg ->
@@ -683,11 +687,10 @@ workflow {
 
     // ReporTree only if at least 2 samples
     filtered_reportree_ch = MERGE_CHEWBBACA_TSV_REPORTREE.out.mlst
-        .filter { strain, nb, allele_tsv ->
+        .filter { strain, nb, allele_tsv, metadata ->
             def n_lines = allele_tsv.text.readLines().count { it.trim() }
             n_lines > 2
         }
-        .join(MERGE_METADATA.out, by: 0)
         .map { strain, nb, allele_tsv, metadata ->
             def lit = lp_lit_map[nb]
             tuple(strain, nb, allele_tsv, lit, metadata)
