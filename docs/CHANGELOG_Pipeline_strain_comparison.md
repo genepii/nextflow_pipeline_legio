@@ -13,15 +13,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Generation of an HTML report for each comparison.
     - Addition of a table of contents to the HTML report.
     - Addition of sections dedicated to:
-        - Data analysed;
-        - Detection of SNPs;
-        - Phylogenetic trees generate;
-        - cgMLST clustering trees generated.
+        - Data analysed
+        - Detection of SNPs
+            - core tab
+            - distances
+            - summary variants
+            - core coverage of genome 
     - Improved presentation of HTML headings and anchors.
 - Addition of labels for memory and CPU resources.
 - Options added to the pipeline:
     - Option to anonymise sample names in the output. 
-    - Selection of analyses to run: intragroup SNPs, ST SNPs and/or cgMLST analysis.
+    - Selection of analyses to run: intragroup SNPs and/or cgMLST analysis.
     - Possibility to merge NCBI/external database strain results with local ones for cgMLST.
 
 ### Changed

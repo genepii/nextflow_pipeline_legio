@@ -12,7 +12,7 @@ workflow {
     println "tmp_dir=${params.tmp_dir}"
     println "work_dir=${workflow.workDir}"
     println "result=${params.result}"
-    println "analyse_id=${params.analyse_id}"
+    println "analyse_id=${params.analyse_ID}"
     println "metadata=${params.metadata}"
     println "db_snippy=${params.snippy_dir}"
 }

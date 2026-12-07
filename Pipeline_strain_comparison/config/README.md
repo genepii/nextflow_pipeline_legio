@@ -42,7 +42,7 @@ This configuration file defines:
 | Parameter | Description |
 |-----------|-------------|
 | `user` | Current Linux username (`$USER`). If unavailable, defaults to `straincomparison-user`. |
-| `baseScratch` | Scratch directory used for temporary files and as the container temporary directory. |
+| `baseScratch` | Directory used for temporary files and as the container home directory. |
 
 ---
 
@@ -79,9 +79,8 @@ The `local` profile runs the workflow directly on the local machine.
 | Parameter | Value | Description |
 |-----------|------:|-------------|
 | `process.executor` | `local` | Local execution. |
-| `process.cpus` | `2` | Default number of CPUs per process. |
-| `process.memory` | `200 GB` | Maximum memory available. |
-| `process.maxForks` | `1` | Maximum number of simultaneously running processes. |
+| `executor.cpus` | `16` | Maximum number of CPUs available to the executor. |
+| `executor.memory` | `300 GB` | Maximum amount of memory available to the executor. |
 
 ---
 
@@ -89,7 +88,13 @@ The `local` profile runs the workflow directly on the local machine.
 
 | Parameter | Description |
 |-----------|-------------|
-| `scratch = true` | Executes each process inside a temporary scratch directory managed by Nextflow. |
+| `cpus` | `1` | Default number of CPUs allocated to each process. |
+| `maxForks` | `1` | Maximum number of tasks from the same process that can run simultaneously. |
+| `memory` | `1GB` | Default amount of memory allocated to each process. |
+| `errorStrategy` | `137` | Defines how Nextflow handles a process when an error occurs. |
+| `maxRetries` | `2` | Maximum number of times a failed process can be retried. |
+| `scratch = true` | Executes each process inside a temporary scratch directory. |
+| `TMPDIR = baseScratch` | Sets the location for temporary files. |
 
 ---
 
@@ -112,8 +117,12 @@ There are also labels to specify CPU usage, memory usage and the number of forks
 | `suffix`        | Sequencing run identifier used as a suffix for input and output paths (STR).                                                        |
 | `input`         | Path to the input directory containing the sequencing data for the comparison (STR).                                                |
 | `result`        | Path to the output directory where analysis results are stored (STR).                                                               |
-| `adapters`      | Enables or disables adapter-related analysis path selection (BOOL).                                                                 |
+| `adapters`      | Enables or disables adapter-related analysis path selection (true/false).                                                                 |
 | `rep_zoom`      | Defines the sample subset used for the analysis: `all`, `none`, `analyse`, a single sample ID, or comma-separated sample IDs (STR). |
+| `anonymous`   | Enables the anonymisation of GLIMS numbers in the results (true/false). |
+| `intra_snippy`   | Run the SNP analysis between samples in the same comparison (true/false). |
+| `st_snippy`   | Run the SNP analysis on samples from the same ST as those listed in snippy_ref.st (true/false). |
+| `clustering`   | Runs the cgMLST analysis of the samples for each scheme specified in chewbbaca_set (true/false). |
 | `metadata`   | Path to the TSV metadata file describing the strains included in the analysis (STR). |
 | `snippy_dir` | Root directory containing Snippy databases and reference genomes (STR).              |
 
@@ -154,7 +163,7 @@ There are also labels to specify CPU usage, memory usage and the number of forks
 
 | Parameter     | Description                                                                                                                                 |
 | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| `snippy_ref`  | List of sequence-type-specific Snippy configurations, including the ST identifier, previous results directory, and reference genome (LIST). |
+| `snippy_ref`  | List of sequence-type-specific Snippy configurations, including the ST identifier (st), previous results directory (previous), and reference genome (ref) (LIST). |
 | `snippy_opts` | Additional command-line options passed to Snippy (STR).                                                                                     |
 
 ---
@@ -189,8 +198,9 @@ There are also labels to specify CPU usage, memory usage and the number of forks
 | `previous`      | Path to previous chewBBACA or ReporTree results used as input/reference data (STR).                                                                                       |
 | `previous_ncbi` | Path to previous chewBBACA or ReporTree results of NCBI samples to merge with input/reference                                                                             |
 | `nomenclature`  | Path to the nomenclature/partition file, or `none` when no nomenclature file is used (STR).                                                                               |
-| `grapetree`     | Enables or disables Grapetree analysis for the corresponding chewBBACA dataset (BOOL).                                                                                    |
-| `reportree`     | Enables or disables ReporTree analysis for the corresponding chewBBACA dataset (BOOL).                                                                                    |
+| `remove`  | Flag the genes where at least one sample, but not all, has no associated allele (0 in the matrix) (true/false).                                                                               |
+| `grapetree`     | Enables or disables Grapetree analysis for the corresponding chewBBACA dataset (true/false).                                                                                    |
+| `reportree`     | Enables or disables ReporTree analysis for the corresponding chewBBACA dataset (true/false).                                                                                    |
 
 ---
 
@@ -199,7 +209,6 @@ There are also labels to specify CPU usage, memory usage and the number of forks
 | Parameter     | Description                                    |
 | ------------- | ---------------------------------------------- |
 | `grape_model` | Clustering/tree model used by Grapetree (STR). |
-
 
 ---
 

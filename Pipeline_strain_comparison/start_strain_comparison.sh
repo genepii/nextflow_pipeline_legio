@@ -4,7 +4,7 @@
 #                                                                              #
 # start_strain_comparison.sh version 1                                         #
 #                                                                              #
-# Aurelie PETICCA, last update: 2026-08                                        #
+# Aurelie PETICCA, last update: 2026-12                                        #
 # Christophe GINEVRA                                                           #
 #                                                                              #
 # Aim: Launch for Comparison of Lp strains nextflow pipeline                   #
@@ -32,11 +32,12 @@ display_help() {
  	echo "   -o,--output    [path]          folder where the final output files will be written, by default :
                                                 /srv/net/cluqumngs/TMP_IAI/04_CNR_Legionella/NGS_results/Strain_comparison/{comparison_ID}/{analyse_id}_Strain-Comparison" >&2
  	echo "   -t,--adapters  [True/False]    remove Illumina adaptaters, by default : True" >&2
+ 	echo "   -n,--anonymous [True/False]    anonymise the sample names in the output files, by default : False" >&2
+ 	echo "   -i,--intra     [True/False]    enables the analysis of intra-group SNPs, by default : True" >&2
+ 	echo "   -l,--cluster   [True/False]    enables cgMLST clustering analyses, by default : True" >&2
  	echo "   -z,--zoom      [str]           enable ReporTree zoom functionality on the samples analysed (analyse, by default), none, or sample(s) ID to zoom" >&2
- 	echo "   -a,--meta      [path]          TSV file containing metadata for all the samples; must contain columns ID, ST, Year, Origin and Comparison; by default :
+ 	echo "   -a,--meta      [path]          TSV file containing metadata for all the samples; must contain columns ID, ST, Year, Origin, Sequencing_ID and Comparison; by default :
                                                 /srv/net/cluqumngs/TMP_IAI/04_CNR_Legionella/Input_analysis_nextflow/Strains_{comparison_ID}.txt" >&2
-    echo "   -s,--dbsnippy  [path]          path containing previous Snippy results and the reference used; see the manual for the hierarchy; by default :
-                                                /srv/scratch/iai/bachcl/db/legio/Snippy" >&2
 	echo >&2
  	echo "   -h, --help                     write this report and exit" >&2
     echo >&2
@@ -52,9 +53,11 @@ usage() {
     echo "  -m, --tmp        Temporary folder"
     echo "  -w, --work       Work folder"
     echo "  -t, --adapters   Remove Illumina adapters (True/False)"
+    echo "  -n, --anonymous  Anonymised samples (True/False)"
+    echo "  -i, --intra      intra-group SNPs (True/False)"
+ 	echo "  -l, --cluster    cgMLST clustering (True/False)"
     echo "  -z, --zoom       ReporTree zoom"
     echo "  -a, --meta       Metadata TSV file"
-    echo "  -s, --dbsnippy   Snippy results/reference"
     echo "  -h, --help       Help"
 }
 
@@ -69,9 +72,11 @@ output_folder_prefix=""
 tmp_folder_prefix=""
 work_folder_prefix=""
 adapters=""
+anonymous=""
+intragroup=""
+clustering=""
 zoom=""
 metadata_user=""
-db_snippy=""
 
 ## Default values
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -81,9 +86,11 @@ output_folder_prefix="/srv/net/cluqumngs/TMP_IAI/04_CNR_Legionella/NGS_results/S
 work_folder_prefix="/srv/scratch/iai/bachcl/result/Legionella/Strain_comparison"
 tmp_folder_prefix="/srv/scratch/iai/bachcl/Raw_fastq/Legionella/Strain_comparison"
 adapters="true"
+anonymous="false"
+intragroup="true"
+clustering="true"
 zoom="analyse"
 metadata_user_prefix="/srv/net/cluqumngs/TMP_IAI/04_CNR_Legionella/Input_analysis_nextflow/Strains_"
-db_snippy="/srv/scratch/iai/bachcl/db/legio/Snippy"
 analyse_id=$(date +%Y%m%d)
 
 ################################################################################
@@ -131,6 +138,21 @@ while [ $# -gt 0 ]; do
             shift 2
             ;;
 
+        -n|--anonymous)
+            anonymous="${2:?ERROR: missing value for --anonymous}"
+            shift 2
+            ;;
+
+        -i|--intra)
+            intragroup="${2:?ERROR: missing value for --intra}"
+            shift 2
+            ;;
+
+        -l|--cluster)
+            clustering="${2:?ERROR: missing value for --cluster}"
+            shift 2
+            ;;
+
         -a|--meta)
             metadata_user="${2:?ERROR: missing value for --meta}"
             shift 2
@@ -145,11 +167,6 @@ while [ $# -gt 0 ]; do
                 echo "ERROR: invalid value for --zoom (allowed: analyse, none or sample ID list)" >&2
                 exit 1
             fi
-            shift 2
-            ;;
-
-        -s|--dbsnippy)
-            db_snippy="${2:?ERROR: missing value for --dbsnippy}"
             shift 2
             ;;
 
@@ -246,16 +263,18 @@ if ! k5start -U -f /home/chu-lyon.fr/ginevrach/login.kt \
     -profile local \
     --result "${result_folder}" \
     --adapters "${adapters}" \
+    --anonymous "${anonymous}" \
+    --intra_snippy "${intragroup}" \
+    --clustering "${clustering}" \
     --rep_zoom "${zoom}" \
     --metadata "${metadata_user}" \
-    --snippy_dir "${db_snippy}" \
     -with-trace "${result_folder}/LOGS/nextflow_${comparison_id}_${analyse_id}.txt" \
     -with-report "${result_folder}/LOGS/nextflow_${comparison_id}_${analyse_id}.html"
 then
     LOG="error"
 fi
 
-chmod -R 777 "${result_folder}"
+chmod -R 777 "${result_folder}" 2>/dev/null
 
 echo "--- FINISHED ----------------------------------------------------------------------------------------------------------"
 echo "End: $(date '+%d/%m/%Y %H:%M:%S')"
@@ -273,27 +292,7 @@ rsync -avQ \
     --exclude='work' \
     "${result_folder}/" "${output_folder}/"
 echo ""
-chmod -R 777 "${output_folder}"
-
-## Add new Snippy results vs ST to Database
-shopt -s nullglob
-for sample_dir in "${result_folder}"/dev/1_Snippy-ST/ST*/*; do
-    [[ -d "${sample_dir}" ]] || continue
-
-    # Extract ST${comparison} and sample_id from path
-    st_dir=$(basename "$(dirname "${sample_dir}")")
-    sample_id=$(basename "${sample_dir}")
-
-    destination="${db_snippy}/${st_dir}/${sample_id}"
-
-    rsync -avQ \
-        --exclude='*.bam' \
-        --exclude='*.bam.bai' \
-        "${sample_dir}/" \
-        "${destination}/"
-
-    chmod -R 777 "${destination}"
-done
+chmod -R 777 "${output_folder}" 2>/dev/null
 
 echo "--- FINISHED ----------------------------------------------------------------------------------------------------------"
 echo "End: $(date '+%d/%m/%Y %H:%M:%S')"
@@ -303,7 +302,7 @@ echo ""
 ## Remove results from calculation engine
 echo "Deleting... ${work_folder}"
 rm -fr "${work_folder}"
-#rm -fr "${result_folder}/dev/0-1_Trimmed"            # Warning: Delete Trimmed Reads for space
+rm -fr "${result_folder}/dev/0-1_Trimmed"            # Warning: Delete Trimmed Reads for space
 rm -f "${result_folder}"/dev/1_Snippy-*/*/*/*.bam*  # Warning: Delete Bam files for space
 echo "Deleting... ${tmp_folder}"
 rm -fr "${tmp_folder}"

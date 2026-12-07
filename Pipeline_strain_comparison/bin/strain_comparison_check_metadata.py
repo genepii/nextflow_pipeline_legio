@@ -10,13 +10,11 @@ Outputs:
 - Samples with available paired FASTQ files
 """
 
-
 import argparse
 import pandas as pd
 
 
 def parse_arguments():
-
     """
     Parse command line arguments.
     """
@@ -49,11 +47,16 @@ def parse_arguments():
         help="Output TSV containing samples with paired FASTQ files"
     )
 
+    parser.add_argument(
+        "--new",
+        required=True,
+        help="Output TSV containing metadata without FASTA and FASTQ paths"
+    )
+
     return parser.parse_args()
 
 
 def get_missing(row):
-
     """
     Identify missing sequencing files for one sample.
 
@@ -79,78 +82,104 @@ def main():
 
     args = parse_arguments()
 
-
-    # Load metadata containing FASTA and FASTQ paths
+    # Load metadata containing FASTA and FASTQ paths.
     metadata = pd.read_csv(
         args.metadata,
         sep="\t",
         dtype=str
-    ).fillna("NA")
+    ).fillna({"Comparison": "default"}).fillna("NA")
 
+    # Validate mandatory metadata columns.
+    required_columns = {
+        "ID",
+        "FASTA",
+        "READS_1",
+        "READS_2"
+    }
 
-    #
-    # Identify samples with at least one missing file
-    #
+    missing_columns = required_columns.difference(
+        metadata.columns
+    )
+
+    if missing_columns:
+        raise ValueError(
+            "Missing required metadata columns: "
+            + ", ".join(sorted(missing_columns))
+        )
+
+    # Replace missing Comparison values with "default".
+    if "Comparison" not in metadata.columns:
+        metadata["Comparison"] = "default"
+
+    # Identify samples with at least one missing file.
     missing = metadata[
         (metadata["FASTA"] == "NA") |
         (metadata["READS_1"] == "NA") |
         (metadata["READS_2"] == "NA")
     ].copy()
 
-
-    # Add a description of missing files
+    # Add a description of missing files.
     missing["MISSING"] = missing.apply(
         get_missing,
         axis=1
     )
 
+    # Keep only metadata fields useful for reporting.
+    report_columns = [
+        "ID",
+        "ST",
+        "Year",
+        "Origin",
+        "MISSING"
+    ]
 
-    # Keep only metadata fields useful for reporting
+    # Retain only columns available in the input metadata.
     missing = missing[
         [
-            "ID",
-            "ST",
-            "Year",
-            "Origin",
-            "MISSING"
+            column
+            for column in report_columns
+            if column in missing.columns
         ]
     ]
 
-
-    #
-    # Select samples with an available FASTA assembly
-    #
+    # Select samples with an available FASTA assembly.
     fasta = metadata[
         metadata["FASTA"] != "NA"
     ]
 
-
-    #
-    # Select samples with both paired FASTQ files available
-    #
+    # Select samples with both paired FASTQ files available.
     fastq = metadata[
         (metadata["READS_1"] != "NA") &
         (metadata["READS_2"] != "NA")
     ]
 
+    # Generate metadata without sequencing file paths.
+    new_metadata = metadata.drop(
+        columns=["Sequencing_ID", "FASTA", "READS_1", "READS_2"],
+        errors="ignore"
+    )
 
-    # Write samples with missing files
+    new_metadata.to_csv(
+        args.new,
+        sep="\t",
+        index=False
+    )
+
+    # Write samples with missing files.
     missing.to_csv(
         args.missing,
         sep="\t",
         index=False
     )
 
-
-    # Write samples with FASTA files
+    # Write samples with FASTA files.
     fasta.to_csv(
         args.fasta,
         sep="\t",
         index=False
     )
 
-
-    # Write samples with paired FASTQ files
+    # Write samples with paired FASTQ files.
     fastq.to_csv(
         args.fastq,
         sep="\t",

@@ -130,11 +130,6 @@ def expand_directories(directory_patterns):
 
     Both regular paths and paths containing wildcards are supported.
 
-    Examples:
-        /data/genomes
-        /data/genomes/*/contigs
-        /data/genomes/*/contigs/*/500b
-
     Returns:
         A list of existing directories matching the input patterns.
     """
@@ -142,27 +137,19 @@ def expand_directories(directory_patterns):
     directories = []
 
     for pattern in directory_patterns:
-
-        # glob() returns the path itself when there is no wildcard,
-        # provided that the path exists.
         matches = glob.glob(
             pattern,
             recursive=True
         )
 
         for match in matches:
-
             path = Path(match)
 
             if path.is_dir():
                 directories.append(path)
 
     # Remove duplicates while preserving the original order.
-    unique_directories = list(
-        dict.fromkeys(directories)
-    )
-
-    return unique_directories
+    return list(dict.fromkeys(directories))
 
 
 def find_fasta_files(
@@ -170,16 +157,12 @@ def find_fasta_files(
     sample_patterns
 ):
     """
-    Search FASTA files recursively.
+    Search FASTA files recursively in all matching directories.
 
-    Input directories may contain glob patterns. All directories
-    matching these patterns are searched recursively.
+    Files located inside any directory named "scaffolds" are ignored.
 
-    Files located inside any directory named "scaffolds"
-    are ignored.
-
-    If several FASTA files match the same sample, the newest
-    file based on modification time is selected.
+    If several FASTA files match the same sample, the newest file
+    based on modification time is selected.
 
     Returns:
         Dictionary mapping sample IDs to selected FASTA paths.
@@ -193,7 +176,6 @@ def find_fasta_files(
         for pattern in patterns:
             pattern_lookup[pattern] = sample
 
-    # Expand all directory patterns before starting the recursive search.
     roots = expand_directories(directories)
 
     for root in roots:
@@ -284,9 +266,24 @@ def main():
         dtype=str
     ).fillna("NA")
 
+    # Validate mandatory metadata columns.
+    required_columns = {"ID"}
+
+    missing_columns = required_columns.difference(
+        metadata.columns
+    )
+
+    if missing_columns:
+        raise ValueError(
+            "Missing required metadata columns: "
+            + ", ".join(sorted(missing_columns))
+        )
+
     sample_patterns = {}
 
-    for sample_id in metadata["ID"]:
+    for _, row in metadata.iterrows():
+
+        sample_id = row["ID"]
 
         sample_patterns[sample_id] = build_sample_patterns(
             sample_id,

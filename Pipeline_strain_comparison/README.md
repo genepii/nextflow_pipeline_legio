@@ -101,10 +101,11 @@ By default :
   * Path to TSV file, `by default : /srv/net/cluqumngs/TMP_IAI/04_CNR_Legionella/Input_analysis_nextflow/Strains_{comparison_id}.txt`
   * For more information about the file content, see : `assets/COMPARISON_strains_metadata.xlsx`
 
-* `-s, --dbsnippy` : Path containing old Snippy results and the reference used
+* `-i, --intra` : Performs the step of comparing SNPs between samples in a comparison (True, `by default`) or not (False)
 
-  * Path to folder, `by default : /srv/scratch/iai/bachcl/db/legio/Snippy`
-  * The folder must contain subfolders named `ST<id_st>`, where id_st corresponds to the `st values in snippy_ref` within the configuration file. As well as the reference files as specified in the configuration file.
+* `-l, --cluster` : Performs the clustering step based on cgMLST profiles and adds the samples present in the database (True, `by default`) or not (False)
+
+* `-n, --anonymous` : Anonymises the outputs from the various stages to remove sensitive identifiers
 
 #### Help to developpers
 
@@ -112,24 +113,23 @@ By default :
 
 ---
 
-## Annotation (LOG)
+## Annotation (LOGS)
 
 This part describes the annotations reported in the logs and their meaning.
 
 ### SNP-based analysis and phylogenetic tree generation
+
+In the "1_SNPs-Intragroup" folder or in the "LOGS" folder (files beginning with "1_").
 
 | Annotation | Description |
 |---|---|
 | `ONLY ONE SAMPLE` | Snippy-core was executed, but only one sequence was available in the comparison. Some output files may be incomplete or empty. |
 | `NO VARIANT DETECTED` | Snippy-core was executed, but all samples are identical to the reference sequence and no variants were detected. Some output files may be incomplete or empty. |
 | `NOT ENOUGH VARIANT` | Snippy-core was executed, but all samples are almost or completely identical to the reference sequence and not enough variants were detected. Some output files may be incomplete or empty. |
-| `EMPTY ALIGNMENT` | IQ-TREE could not be executed because no core alignment was generated during the previous step. |
-| `SKIPPING IQTREE` | IQ-TREE was skipped because the core alignment contains only one sequence, which is insufficient for phylogenetic inference. |
-| `NO BOOTSTRAP` | Fewer than four sequences were available in the core alignment. The phylogenetic tree can be generated, but bootstrap support cannot be calculated. |
-| `LESS THAN 4 SEQ` | Fewer than four sequences were available in the comparison. Gubbins filtering cannot be performed. |
-| `EMPTY` | No sequence was available for the comparison. Gubbins filtering cannot be performed. |
 
-### cgMLST analysis
+### cgMLST analysis 
+
+In the "2_Clustering-cgMLST" folder or in the "LOGS" folder (files beginning with "2_").
 
 | Annotation | Description |
 |---|---|
@@ -144,13 +144,9 @@ This part describes the annotations reported in the logs and their meaning.
 * **Search rules** 
 
   * FASTA files are searched recursively in the provided directories, excluding any files located inside directories named exactly `scaffolds`; for each sample, only the newest matching FASTA file is selected.
-  * FASTQ files are searched recursively in the provided directories; matching R1/R2 files are identified from the filename patterns, and only the newest file for each read direction and sample is selected.
+  * FASTQ files are analysed recursively within the specified directories; the corresponding R1/R2 files are identified based on the file-naming conventions, and only the file with the most recent R1 is selected for each sample. Both files must be contained within the same folder to form a pair.
+  * Please note that the FASTA file may not be generated from the selected FASTQ reads; in this case, a warning is written to the corresponding file in the LOG folder (files beginning with "0_").
 
-* **Databse hierarchy**
+* **SNPs comparisons**
 
-  * `snippy_dir` directory (`dbsnippy` option) must contain subfolders named `ST<id_st>`, where id_st corresponds to the `st` values defined in `snippy_ref` in the configuration file. 
-  * Each `ST<id_st>` folder must also contain the reference files specified in the configuration file.
-
-* **Intra-strain comparisons**
-
-  * Intra-strain comparisons are performed against the `first FASTA file found` in the metadata for the same comparison group. Therefore, the preference order follows the order of the samples as listed in the metadata file.
+  * SNPs comparisons are performed against the `first FASTA file found` in the metadata for the same comparison group. Therefore, the preference order follows the order of the samples as listed in the metadata file.

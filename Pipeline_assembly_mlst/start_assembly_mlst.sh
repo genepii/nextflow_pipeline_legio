@@ -385,8 +385,8 @@ echo "Start: $(date '+%d/%m/%Y %H:%M:%S')"
 echo ""
 
 ### Notification
-# echo "L'analyse ASSEMBLY + MLST du run Legionella-${sequencing_id} est en cours" \
-# | mail -s "Analyse Assembly + MLST Legionella-${sequencing_id}" christophe.ginevra@chu-lyon.fr GHE.CNR-LEGIO@chu-lyon.fr
+echo "L'analyse ASSEMBLY + MLST du run Legionella-${sequencing_id} est en cours" \
+| mail -s "Analyse Assembly + MLST Legionella-${sequencing_id}" christophe.ginevra@chu-lyon.fr GHE.CNR-LEGIO@chu-lyon.fr
 
 if ! k5start -U -f /home/chu-lyon.fr/ginevrach/login.kt \
     -- "${nf_exec}" \
@@ -484,7 +484,7 @@ echo "End: $(date '+%d/%m/%Y %H:%M:%S')"
 echo ""
 
 ### Notification
-# echo "L'analyse ASSEMBLY + MLST du run Legionella-${sequencing_id} est disponible ici : ${output_folder}" \
-# | mail -s "Analyse Assembly + MLST Legionella-${sequencing_id}" christophe.ginevra@chu-lyon.fr GHE.CNR-LEGIO@chu-lyon.fr
+echo "L'analyse ASSEMBLY + MLST du run Legionella-${sequencing_id} est disponible ici : ${output_folder}" \
+| mail -s "Analyse Assembly + MLST Legionella-${sequencing_id}" christophe.ginevra@chu-lyon.fr GHE.CNR-LEGIO@chu-lyon.fr
 
 echo "END -----------------------------------------------------------------------------------------------------------------------"

@@ -45,9 +45,8 @@ The `local` profile runs the workflow directly on the local machine.
 | Parameter | Value | Description |
 |-----------|------:|-------------|
 | `process.executor` | `local` | Local execution. |
-| `process.cpus` | `2` | Default number of CPUs per process. |
-| `process.memory` | `200 GB` | Maximum memory available. |
-| `process.maxForks` | `1` | Maximum number of simultaneously running processes. |
+| `executor.cpus` | `16` | Maximum number of CPUs available to the executor. |
+| `executor.memory` | `300 GB` | Maximum amount of memory available to the executor. |
 
 The `slurm` profile runs the workflow on the local machine via SLURM.
 
@@ -56,9 +55,10 @@ The `slurm` profile runs the workflow on the local machine via SLURM.
 | `process.executor` | `slurm` | SLURM execution. |
 | `process.queue` | `diag_iai` | SLURM partition. |
 | `process.time` | `24h` | Maximum running time. |
-| `process.cpus` | `4` | Default number of CPUs per process. |
-| `process.memory` | `200 GB` | Maximum memory available. |
-| `process.maxForks` | `1` | Maximum number of simultaneously running processes. |
+| `process.executor` | `local` | Local execution. |
+| `process.clusterOptions` | `--account=iai --partition=diag_iai` | Additional options passed to the cluster scheduler. |
+| `executor.cpus` | `10` | Maximum number of CPUs available to the executor. |
+| `executor.memory` | `300 GB` | Maximum amount of memory available to the executor. |
 
 ---
 
@@ -66,7 +66,10 @@ The `slurm` profile runs the workflow on the local machine via SLURM.
 
 | Parameter | Description |
 |-----------|-------------|
-| `scratch = true` | Executes each process inside a temporary scratch directory managed by Nextflow. |
+| `cpus` | `1` | Default number of CPUs allocated to each process. |
+| `maxForks` | `1` | Maximum number of tasks from the same process that can run simultaneously. |
+| `memory` | `1GB` | Default amount of memory allocated to each process. |
+| `scratch = true` | Executes each process inside a temporary scratch directory. |
 
 ---
 
@@ -83,14 +86,20 @@ There are also labels to specify CPU usage, memory usage and the number of forks
 
 | Parameter | Description |
 |-----------|-------------|
-| `analyse_id` | Analysis identifier automatically generated from the execution date (`YYYYMMDD`) (STR). Used to create the analysis output directory name. |
+| `analyse_ID` | Analysis identifier automatically generated from the execution date (`YYYYMMDD`) (STR). Used to create the analysis output directory name. |
 | `suffix` | Comparison run identifier. Used as a subdirectory name to locate input Metadata file and organize results (STR). |
-| `output_dir_prefix` | Base directory where final analysis outputs are stored. The final output directory is automatically built as `${output_dir_prefix}/${suffix}/${analyse_id}_Strain-Comparison` (PATH). |
+| `output_dir_prefix` | Base directory where final analysis outputs are stored. The final output directory is automatically built as `${output_dir_prefix}/${suffix}/${analyse_ID}_Strain-Comparison` (PATH). |
 | `tmp_dir_prefix` | Base directory used for temporary files generated during execution. The final temporary directory is automatically built as `${tmp_dir_prefix}/${suffix}` (PATH). |
-| `work_dir_prefix` | Base directory used for Nextflow work files and intermediate results. The final work directory is automatically built as `${work_dir_prefix}/${suffix}/${analyse_id}_Strain-Comparison` (PATH). |
+| `work_dir_prefix` | Base directory used for Nextflow work files and intermediate results. The final work directory is automatically built as `${work_dir_prefix}/${suffix}/${analyse_ID}_Strain-Comparison` (PATH). |
 | `metadata_user_prefix` | Base directory used to locate the metadata file defining the strains to be compared (PATH). The final path is automatically built as `${metadata_user_prefix}${suffix}` (PATH). |
 | `adapters` | Enables adapter trimming using Fastp (true/false). |
-| `zoom` | ReporTree zoom mode: analyze samples from metadata, all samples, no zoom, or selected sample IDs (`analyse`, `none`, or one/multiple sample IDs such as `SampleA` or `SampleA,SampleB`). |
+| `rep_zoom`      | Defines the sample subset used for the analysis: `all`, `none`, `analyse`, a single sample ID, or comma-separated sample IDs (STR). |
+| `anonymous`   | Enables the anonymisation of GLIMS numbers in the results (true/false). |
+| `intra_snippy`   | Run the SNP analysis between samples in the same comparison (true/false). |
+| `st_snippy`   | Run the SNP analysis on samples from the same ST as those listed in snippy_ref.st (true/false). |
+| `clustering`   | Runs the cgMLST analysis of the samples for each scheme specified in chewbbaca_set (true/false). |
+| `metadata`   | Path to the TSV metadata file describing the strains included in the analysis (STR). |
+| `snippy_dir` | Root directory containing Snippy databases and reference genomes (STR).              |
 
 ---
 
@@ -99,8 +108,8 @@ There are also labels to specify CPU usage, memory usage and the number of forks
 | Parameter      | Description                                                                              |
 | -------------- | ---------------------------------------------------------------------------------------- |
 | `path_fasta`   | List of directories searched for FASTA files (LIST).                                     |
-| `fasta_prefix` | Prefix pattern used to filter FASTA files. `false` disables prefix filtering (BOOL/STR). |
-| `fasta_suffix` | Suffix pattern used to filter FASTA files. `false` disables suffix filtering (BOOL/STR). |
+| `fasta_prefix` | Prefix pattern used to filter FASTA files. `false` disables prefix filtering (true/false/STR). |
+| `fasta_suffix` | Suffix pattern used to filter FASTA files. `false` disables suffix filtering (true/false/STR). |
 | `fasta_ext`    | List of accepted FASTA file extensions (LIST).                                           |
 
 ---
@@ -110,7 +119,7 @@ There are also labels to specify CPU usage, memory usage and the number of forks
 | Parameter      | Description                                                                                                          |
 | -------------- | -------------------------------------------------------------------------------------------------------------------- |
 | `path_fastq`   | List of directories searched for FASTQ files (LIST).                                                                 |
-| `fastq_prefix` | Prefix pattern used to filter FASTQ files. `false` disables prefix filtering (BOOL/STR).                             |
+| `fastq_prefix` | Prefix pattern used to filter FASTQ files. `false` disables prefix filtering (true/false/STR).                             |
 | `fastq_suffix` | List of patterns used to identify paired-end FASTQ files, including `_R1/_R2` and `_1/_2` naming conventions (LIST). |
 | `fastq_ext`    | List of accepted FASTQ file extensions (LIST).                                                                       |
 
@@ -165,8 +174,9 @@ There are also labels to specify CPU usage, memory usage and the number of forks
 | `previous`      | Path to previous chewBBACA or ReporTree results used as input/reference data (STR).                                                                                       |
 | `previous_ncbi` | Path to previous chewBBACA or ReporTree results of NCBI samples to merge with input/reference                                                                             |
 | `nomenclature`  | Path to the nomenclature/partition file, or `none` when no nomenclature file is used (STR).                                                                               |
-| `grapetree`     | Enables or disables Grapetree analysis for the corresponding chewBBACA dataset (BOOL).                                                                                    |
-| `reportree`     | Enables or disables ReporTree analysis for the corresponding chewBBACA dataset (BOOL).                                                                                    |
+| `remove`  | Flag the genes where at least one sample, but not all, has no associated allele (0 in the matrix) (true/false).                                                                               |
+| `grapetree`     | Enables or disables Grapetree analysis for the corresponding chewBBACA dataset (true/false).                                                                                    |
+| `reportree`     | Enables or disables ReporTree analysis for the corresponding chewBBACA dataset (true/false).                                                                                    |
 
 ---
 

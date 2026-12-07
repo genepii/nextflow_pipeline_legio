@@ -17,43 +17,33 @@ include {
     FIND_FASTA
     FIND_FASTQ
     BUILD_METADATA
+    ANONYMISED_METADATA
     CHECK_METADATA
     TRIM_FASTP
-    PREPARE_ALLELES_TSV
-    CHECK_ALLELES_TSV
-    FILTER_GUBBINS
-    VISU_GRAPETREE
-    VISU_REPORTREE
-} from "./modules/modules_strain_comparison.nf"
-
-include {
-    SNP_SNIPPY as INTRA_SNIPPY
-    CHECK_SNIPPY_CORE as CHECK_INTRA_CORE
-    SNP_SNIPPY_CORE as INTRA_CORE
-    SNP_DIST_CORE as INTRA_DIST_CORE
-    SNP_DIST_STATS as INTRA_DIST_STATS
-    SNIPPY_CORE_LOG as INTRA_LOG
-    PHYLOTREE_IQTREE as INIT_IQTREE
-    TREE_LOG as INIT_LOG
-    PLOT_IQTREE as INIT_PLOT
-    VISU_LOG as GRAPETREE_LOG
-} from "./modules/modules_strain_comparison.nf"
-
-include {
-    SNP_SNIPPY as ST_SNIPPY
-    SNP_SNIPPY_CORE as ST_CORE
-    SNP_DIST_CORE as ST_DIST_CORE
-    SNP_DIST_STATS as ST_DIST_STATS
-    SNIPPY_CORE_LOG as ST_LOG
-    PHYLOTREE_IQTREE as FILT_IQTREE
-    TREE_LOG as FILT_LOG
-    PLOT_IQTREE as FILT_PLOT
-    VISU_LOG as REPORTREE_LOG
-} from "./modules/modules_strain_comparison.nf"
-
-include {
-    VISU_LOG as CHECK_LOG
-    TREE_LOG as GUBBINS_LOG
+    SNP_SNIPPY
+    NB_VARIANT_SNIPPY
+    SNP_SNIPPY_CORE
+    ANONYMISED_SNIPPY_CORE
+    SNP_COVERAGE_CORE
+    SNP_DIST_CORE
+    SNP_DIST_STATS
+    SNIPPY_CORE_LOG
+    ANONYMISED_GRAPETREE_TSV
+    CGMLST_TSV_GRAPETREE
+    CGMLST_GRAPETREE
+    MERGE_METADATA
+    ANONYMISED_REPORTREE_TSV
+    CGMLST_TSV_REPORTREE
+    CGMLST_REPORTREE
+    CGMLST_LOG
+    CREATE_INFO
+    FASTP_INFO
+    PYTHON_INFO
+    SNIPPY_INFO
+    GRAPETREE_INFO
+    REPORTREE_INFO
+    PUBLISH_INFO
+    GENERATE_COMPARISON_REPORT
 } from "./modules/modules_strain_comparison.nf"
 
 
@@ -62,384 +52,353 @@ include {
 // -----------------------------------------------------------------------------
 
 workflow {
+
+    // ---------------------------
+    // TRACKING CONFIG
+    // ---------------------------
+    // NB : We could use a config.json file to avoid this lengthy call, 
+    // but it was decided to stick with a standard Nextflow config.txt file 
+    CREATE_INFO(
+        params.suffix,
+        params.input,
+        params.metadata,
+        params.result,
+        params.adapters,
+        params.anonymous,
+        params.intra_snippy,
+        params.clustering,
+        groovy.json.JsonOutput.toJson(params.path_fasta),
+        groovy.json.JsonOutput.toJson(params.fasta_prefix),
+        groovy.json.JsonOutput.toJson(params.fasta_suffix),
+        groovy.json.JsonOutput.toJson(params.fasta_ext),
+        groovy.json.JsonOutput.toJson(params.path_fastq),
+        groovy.json.JsonOutput.toJson(params.fastq_prefix),
+        groovy.json.JsonOutput.toJson(params.fastq_suffix),
+        groovy.json.JsonOutput.toJson(params.fastq_ext),
+        params.min_quality,
+        params.min_length,
+        params.snippy_opts,
+        groovy.json.JsonOutput.toJson(params.chewbbaca_set),
+        params.grape_model,
+        params.rep_interest,
+        params.rep_site_inclusion,
+        params.rep_min_allele,
+        params.rep_max_allele,
+        params.rep_loci_called,
+        params.rep_col_metadata,
+        params.rep_col_report,
+        params.rep_model,
+        params.rep_analysis,
+        params.rep_zoom
+    )
+    FASTP_INFO(CREATE_INFO.out)
+    PYTHON_INFO(FASTP_INFO.out)
+    SNIPPY_INFO(PYTHON_INFO.out)
+    GRAPETREE_INFO(SNIPPY_INFO.out)
+    REPORTREE_INFO(GRAPETREE_INFO.out)
+    PUBLISH_INFO(REPORTREE_INFO.out)
+
+
+    // HTML Summary execution signal
+    ch_done = channel.empty()
+
     // ---------------------------
     // METADATA FILE SCREENING
     // ---------------------------
     FIND_FASTA(params.metadata)
     FIND_FASTQ(params.metadata)
 
-    BUILD_METADATA(FIND_FASTA.out.newpath, FIND_FASTQ.out.newpath)
-    CHECK_METADATA(BUILD_METADATA.out)
-
-
-    // ---------------------------
-    // TRIMMING
-    // ---------------------------
-    fastq_for_trim_ch = CHECK_METADATA.out.fastq
-        .splitCsv(
-            header: true,
-            sep: "\t"
+    // Metadata with tmp path (out.metadata) and real path (out.tracking)
+    BUILD_METADATA(FIND_FASTA.out.tmppath, 
+        FIND_FASTQ.out.tmppath, 
+        FIND_FASTA.out.realpath, 
+        FIND_FASTQ.out.realpath
         )
-        .map { row ->
-            tuple(
-                row.ID,
-                row.Comparison,
-                file(row.READS_1),
-                file(row.READS_2)
-            )
-        }
-    TRIM_FASTP(fastq_for_trim_ch)
+    metadata_built = BUILD_METADATA.out.metadata
+    metadata_tracking = BUILD_METADATA.out.tracking
+
+    if (params.anonymous) {
+        ANONYMISED_METADATA(metadata_built, BUILD_METADATA.out.tracking)
+        metadata_built = ANONYMISED_METADATA.out.metadata
+        metadata_tracking = ANONYMISED_METADATA.out.tracking
+    }
+
+    // LOG for samples not found
+    CHECK_METADATA(metadata_built)
+    metadata_nopath=CHECK_METADATA.out.metadata
 
 
-    // ---------------------------
-    // CORE + SNP - 1st fasta vs fastq
-    // ---------------------------
-    // Get the 1st fasta found for each comparison value
-    ref_by_comparison_ch = CHECK_METADATA.out.fasta
-        .splitCsv(
-            header: true,
-            sep: "\t"
-        )
-        .map { row ->
-            tuple(
-                row.Comparison,
-                file(row.FASTA)
-            )
-        }
-        .groupTuple()
-        .map { comparison, fasta_list ->
-            tuple(
-                fasta_list[0],
-                comparison
-            )
-        }
-
-    // SNP research for each sample by comparison
-    snippy_intra_ch = TRIM_FASTP.out
-        .combine(ref_by_comparison_ch, by: 1)
-        .map { comparison, sample_id, r1, r2, reference ->
-            tuple(
-                sample_id,
-                comparison,
-                reference,
-                r1,
-                r2
-            )
-        }
-    INTRA_SNIPPY("Intragroup", snippy_intra_ch)
-
-    // SNP core research for each comparison
-    all_intra_ch = INTRA_SNIPPY.out
-        .map { sample_id, comparison, type, reference, snippy_dir ->
-            tuple(
-                comparison,
-                type,
-                reference,
-                snippy_dir
-            )
-        }
-        .groupTuple()
-        .map { comparison, type_list, reference_list, snippy_dir_list ->
-            tuple(
-                comparison,
-                type_list[0],
-                reference_list[0],
-                snippy_dir_list
-            )
-        }
-
-    // Create a LOG if no Variant detected or only 1 sample
-    CHECK_INTRA_CORE(all_intra_ch)
-
-    INTRA_CORE(all_intra_ch)
-
-    intra_logs_ch = CHECK_INTRA_CORE.out.log
-        .mix(INTRA_CORE.out.log)
-        .collect()
-    INTRA_LOG("Intragroup", intra_logs_ch)
-
-    INTRA_DIST_CORE(INTRA_CORE.out.full_clean, INTRA_CORE.out.core)
-
-    INTRA_DIST_STATS(INTRA_DIST_CORE.out.dist)
-
-
-    // // ---------------------------
-    // // SNP - ref ST vs fastq
-    // // ---------------------------
-    // // Create reference channel from config
-    // snippy_ref_ch = Channel
-    //     .fromList(params.snippy_ref)
-    //     .map { snippy_info ->
-    //         tuple(
-    //             snippy_info.st.toString(),
-    //             file(snippy_info.ref)
-    //         )
-    //     }
-
-    // // Metadata containing sample ID and ST
-    // metadata_st_ch = CHECK_METADATA.out.fastq
-    //     .splitCsv(
-    //         header: true,
-    //         sep: "\t"
-    //     )
-    //     .map { row ->
-    //         tuple(
-    //             row.ID,
-    //             row.ST.toString()
-    //         )
-    //     }
-
-    // // Add ST information to trimmed reads
-    // reads_with_st_ch = TRIM_FASTP.out
-    //     .join(metadata_st_ch)
-    //     .map { sample_id, comparison, r1, r2, st ->
-    //         tuple(
-    //             sample_id,
-    //             st,
-    //             r1,
-    //             r2
-    //         )
-    //     }
-
-    // // Match reads ST with reference ST
-    // snippy_st_ch = reads_with_st_ch
-    //     .combine(snippy_ref_ch)
-    //     .filter { sample_id, st, r1, r2, ref_st, reference ->
-    //         st == ref_st
-    //     }
-    //     .map { sample_id, st, r1, r2, ref_st, reference ->
-    //         tuple(
-    //             sample_id,
-    //             st,
-    //             reference,
-    //             r1,
-    //             r2
-    //         )
-    //     }
-
-    // ST_SNIPPY("ST", snippy_st_ch)
-
-
-    // // ---------------------------
-    // // CORE SNP - ref ST vs fastq + previous
-    // // ---------------------------
-    // // Get basedir for previous Snippy results for each ST
-    // previous_snp_ch = Channel
-    //     .fromList(params.snippy_ref)
-    //     .map { snippy_info ->
-    //         tuple(
-    //             snippy_info.st.toString(),
-    //             file(snippy_info.previous)
-    //                 .listFiles()
-    //                 .findAll { it.isDirectory() }
-    //         )
-    //     }
-
-    // // SNP core research for each ST reference
-    // snp_st_ch = ST_SNIPPY.out
-    //     .map { sample_id, st, type, reference, snippy_dir ->
-    //         tuple(
-    //             st.toString(),
-    //             type,
-    //             reference,
-    //             snippy_dir
-    //         )
-    //     }
-    //     .groupTuple()
-    //     .map { st, type_list, reference_list, snippy_dir_list ->
-    //         tuple(
-    //             st,
-    //             type_list[0],
-    //             reference_list[0],
-    //             snippy_dir_list
-    //         )
-    //     }
-
-    // // Merge new results with previous results using ST/comparison, remove duplicates
-    // snp_with_previous_ch = snp_st_ch
-    //     .join(previous_snp_ch)
-    //     .map { st, type, reference, snippy_dirs, previous_dirs ->
-    //         def snippy_ids = snippy_dirs.collect { it.baseName.toString() }
-
-    //         def filtered_previous_dirs = previous_dirs.findAll { prev_dir ->
-    //             !snippy_ids.contains(prev_dir.baseName.toString())
-    //         }
-
-    //         tuple(
-    //             st,
-    //             type,
-    //             reference,
-    //             snippy_dirs + filtered_previous_dirs
-    //         )
-    //     }
-
-    // ST_CORE(snp_with_previous_ch)
-
-    // ST_LOG("ST", ST_CORE.out.log.collect())
-
-    // ST_DIST_CORE(ST_CORE.out.full_clean, ST_CORE.out.core)
-
-    // ST_DIST_STATS(ST_DIST_CORE.out.dist)
-
-
-    // // ---------------------------
-    // // PHYLOGENY - ref ST vs fastq + previous
-    // // ---------------------------
-    // cleaned_core_ch = ST_CORE.out.full_clean
-    //     .map { comparison, type, reference, alignment ->
-    //         tuple(comparison, alignment)
-    //     }
-    // INIT_IQTREE("Init_ST", cleaned_core_ch)
-
-    // init_log_ch = INIT_IQTREE.out.log
-    //     .map { type, log ->
-    //         tuple(type, log)
-    //     }
-    //     .groupTuple()
-    // INIT_LOG(init_log_ch)
-
-    // INIT_PLOT(INIT_IQTREE.out.tree, BUILD_METADATA.out)
-
-    // FILTER_GUBBINS("ST", cleaned_core_ch)
-
-    // gubbins_log_ch = FILTER_GUBBINS.out.log
-    //     .map { type, log ->
-    //         tuple(type, log)
-    //     }
-    //     .groupTuple()
-    // GUBBINS_LOG(gubbins_log_ch)
-
-    // FILT_IQTREE("Filt_ST", FILTER_GUBBINS.out.filt)
-
-    // filt_log_ch = FILT_IQTREE.out.log
-    //     .map { type, log ->
-    //         tuple(type, log)
-    //     }
-    //     .groupTuple()
-    // FILT_LOG(filt_log_ch)
-
-    // FILT_PLOT(FILT_IQTREE.out.tree, BUILD_METADATA.out)
-
-
-    // // ---------------------------
-    // // VISUALISATION - GrapeTree
-    // // ---------------------------
-    // // Extract unique comparison values
-    // comparisons_ch = BUILD_METADATA.out
-    //     .splitCsv(
-    //         header: true,
-    //         sep: '\t'
-    //     )
-    //     .map { row ->
-    //         row.Comparison
-    //     }
-    //     .unique()
-    
-    // // Create cgMLST schemes enabled for GrapeTree
-    // grapetree_schema_ch = Channel
-    //     .from(params.chewbbaca_set)
-    //     .filter { scheme ->
-    //         scheme.grapetree
-    //     }
-    //     .map { scheme ->
-    //         tuple(
-    //             file(scheme.genes),
-    //             scheme.nb,
-    //             file(scheme.previous)
-    //         )
-    //     }
-    
-    // // Create input tuples for TSV preparation
-    // grapetree_prepare_ch = comparisons_ch
-    //     .combine(BUILD_METADATA.out)
-    //     .combine(grapetree_schema_ch)
-    //     .map { comparison, metadata_file, genes, nb, previous ->
-    //         tuple(
-    //             metadata_file,
-    //             comparison,
-    //             genes,
-    //             nb,
-    //             previous
-    //         )
-    //     }
+    if (params.intra_snippy) {
         
-    // PREPARE_ALLELES_TSV(grapetree_prepare_ch)
+        // ---------------------------
+        // TRIMMING
+        // ---------------------------
+        fastq_for_trim_ch = CHECK_METADATA.out.fastq
+            .splitCsv(
+                header: true,
+                sep: "\t"
+            )
+            .map { row ->
+                tuple(
+                    row.ID,
+                    row.Comparison,
+                    file(row.READS_1),
+                    file(row.READS_2)
+                )
+            }
+            
+        if (params.intra_snippy) {
+            TRIM_FASTP(fastq_for_trim_ch)
+        }
 
-    // VISU_GRAPETREE(PREPARE_ALLELES_TSV.out)
+        // ---------------------------
+        // CORE + SNP - 1st fasta vs fastq
+        // ---------------------------
 
-    // grapetree_log_ch = VISU_GRAPETREE.out.log
-    //     .map { type, log ->
-    //         tuple(type, log)
-    //     }
-    //     .groupTuple()
-    // GRAPETREE_LOG(grapetree_log_ch)
+        // Get the 1st fasta found for each comparison value
+        ref_by_comparison_ch = CHECK_METADATA.out.fasta
+            .splitCsv(
+                header: true,
+                sep: "\t"
+            )
+            .map { row ->
+                tuple(
+                    row.Comparison,
+                    file(row.FASTA)
+                )
+            }
+            .groupTuple()
+            .map { comparison, fasta_list ->
+                tuple(
+                    fasta_list[0],
+                    comparison
+                )
+            }
+
+        // 1 sample from given comparison + reference (To search for SNPs)
+        sample_ref_ch = TRIM_FASTP.out
+            .combine(ref_by_comparison_ch, by: 1)
+            .map { comparison, sample_id, r1, r2, reference ->
+                tuple(
+                    sample_id,
+                    comparison,
+                    reference,
+                    r1,
+                    r2
+                )
+            }
+        SNP_SNIPPY(sample_ref_ch)
+
+        // All SNPs results from given comparison + reference (To search for core SNPs)
+        all_snps_ch = SNP_SNIPPY.out.dir
+            .map { sample_id, comparison, reference, snippy_dir ->
+                tuple(
+                    comparison,
+                    reference,
+                    snippy_dir
+                )
+            }
+            .groupTuple()
+            .map { comparison, reference_list, snippy_dir_list ->
+                tuple(
+                    comparison,
+                    reference_list[0],
+                    snippy_dir_list
+                )
+            }
+
+        // Create a LOG if no Variant detected or only 1 sample
+        NB_VARIANT_SNIPPY(all_snps_ch)
+
+        SNP_SNIPPY_CORE(all_snps_ch)
+
+        snp_logs_ch = NB_VARIANT_SNIPPY.out.log
+            .mix(SNP_SNIPPY_CORE.out.log)
+            .collect()
+        SNIPPY_CORE_LOG(snp_logs_ch)
+
+        SNP_COVERAGE_CORE(SNP_SNIPPY_CORE.out.coverage)
+
+        SNP_DIST_CORE(SNP_SNIPPY_CORE.out.core_ali)
+        SNP_DIST_STATS(SNP_DIST_CORE.out.dist)
+        
+        ch_done = ch_done.mix(SNP_DIST_STATS.out.done)
+
+        if (params.anonymous) {
+
+            snippy_anonymised_ch = NB_VARIANT_SNIPPY.out.files
+                .map { comparison, file ->
+                    tuple(comparison, file)
+                }
+
+            snippy_anonymised_ch = snippy_anonymised_ch.mix(
+
+                SNP_SNIPPY_CORE.out.files
+                    .flatMap { comparison, files ->
+                        (files instanceof Collection ? files : [files])
+                            .collect { file -> tuple(comparison, file) }
+                    },
+
+                SNP_COVERAGE_CORE.out.files
+                    .flatMap { comparison, files ->
+                        (files instanceof Collection ? files : [files])
+                            .collect { file -> tuple(comparison, file) }
+                    },
+
+                SNP_DIST_CORE.out.files
+                    .flatMap { comparison, files ->
+                        (files instanceof Collection ? files : [files])
+                            .collect { file -> tuple(comparison, file) }
+                    },
+
+                SNP_DIST_STATS.out.files
+                    .flatMap { comparison, files ->
+                        (files instanceof Collection ? files : [files])
+                            .collect { file -> tuple(comparison, file) }
+                    }
+            )
+
+            snippy_anonymised_ch = snippy_anonymised_ch
+                .groupTuple()
+                .map { comparison, files ->
+                    def unique_files = files.unique { it.name }
+                    tuple(comparison, unique_files)
+                }
+
+            ANONYMISED_SNIPPY_CORE(
+                snippy_anonymised_ch,
+                metadata_tracking
+            )
+
+            ch_done = ch_done.mix(ANONYMISED_SNIPPY_CORE.out.done)
+        }
+
+        all_done = ch_done.collect()
+        GENERATE_COMPARISON_REPORT(all_done, PUBLISH_INFO.out)
+
+    }
 
 
-    // // ---------------------------
-    // // VISUALISATION - ReporTree
-    // // ---------------------------    
-    // // Create cgMLST schemes enabled for ReporTree
-    // reportree_schema_ch = Channel
-    //     .from(params.chewbbaca_set)
-    //     .filter { scheme ->
-    //         scheme.reportree
-    //     }
-    //     .map { scheme ->
-    //         tuple(
-    //             file(scheme.genes),
-    //             scheme.nb,
-    //             file(scheme.previous),
-    //             file(scheme.nomenclature)
-    //         )
-    //     }
-    
-    // // Create input tuples for TSV preparation
-    // reportree_prepare_ch = comparisons_ch
-    //     .combine(BUILD_METADATA.out)
-    //     .combine(reportree_schema_ch)
-    //     .map { comparison, metadata_file, genes, nb, previous, nomenclature ->
-    //         tuple(
-    //             metadata_file,
-    //             comparison,
-    //             genes,
-    //             nb,
-    //             previous
-    //         )
-    //     }
+    if (params.clustering) {
+        // Extract unique comparison values
+        comparisons_ch = metadata_nopath
+            .splitCsv(
+                header: true,
+                sep: '\t'
+            )
+            .map { row ->
+                row.Comparison
+            }
+            .unique()
 
-    // CHECK_ALLELES_TSV(reportree_prepare_ch)
+        // ---------------------------
+        // CGMLST - GrapeTree
+        // ---------------------------
+        // Create cgMLST schemes enabled for GrapeTree
+        grapetree_schema_ch = Channel
+            .from(params.chewbbaca_set)
+            .filter { scheme ->
+                scheme.grapetree
+            }
+            .map { scheme ->
+                tuple(
+                    file(scheme.genes),
+                    scheme.nb,
+                    file(scheme.previous),
+                    file(scheme.ncbi)
+                )
+            }
+        
+        if (params.anonymous) {
+            ANONYMISED_GRAPETREE_TSV(grapetree_schema_ch)
+            grapetree_schema_ch = ANONYMISED_GRAPETREE_TSV.out.cgmlst
+        }
+        
+        // Create input tuples for TSV preparation
+        // Use the user metadata, not the previous one (config)
+        grapetree_prepare_ch = comparisons_ch
+            .combine(metadata_nopath)
+            .combine(grapetree_schema_ch)
+            .map { comparison, metadata, genes, nb, previous, ncbi ->
+                tuple(
+                    metadata,
+                    comparison,
+                    genes,
+                    nb,
+                    previous,
+                    ncbi
+                )
+            }
+        
+        // For each comparison : not optimised, but in case of future changes
+        CGMLST_TSV_GRAPETREE(grapetree_prepare_ch)
 
-    // check_log_ch = CHECK_ALLELES_TSV.out.log
-    //     .map { type, log ->
-    //         tuple(type, log)
-    //     }
-    //     .groupTuple()
+        CGMLST_GRAPETREE(CGMLST_TSV_GRAPETREE.out.cgmlst_min)
 
-    // CHECK_LOG(check_log_ch)
-    
-    // // Get tuples for ReporTree, join by chewbbaca_set nb
-    // reportree_visu_ch = CHECK_ALLELES_TSV.out.alleles
-    //     .filter { alleles, nb, comparison, genes, metadata, error ->
-    //         error.text.trim() == "0"
-    //     }
-    //     .combine(reportree_schema_ch, by: 1)
-    //     .map { nb, alleles, comparison, genes, metadata, error, genes_2, previous, nomenclature ->
-    //         tuple(
-    //             alleles,
-    //             nb,
-    //             comparison,
-    //             genes,
-    //             metadata,
-    //             nomenclature
-    //         )
-    //     }
 
-    // VISU_REPORTREE(reportree_visu_ch)
+        // ---------------------------
+        // CGMLST - ReporTree
+        // ---------------------------    
+        // Create cgMLST schemes enabled for ReporTree
+        reportree_schema_ch = Channel
+            .from(params.chewbbaca_set)
+            .filter { scheme ->
+                scheme.reportree
+            }
+            .map { scheme ->
+                tuple(
+                    file(scheme.genes),
+                    scheme.nb,
+                    file(scheme.previous),
+                    file(scheme.ncbi),
+                    file(scheme.nomenclature),
+                    file(scheme.previous_metadata),
+                    file(scheme.ncbi_metadata)
+                )
+            }
 
-    // reportree_log_ch = VISU_REPORTREE.out.log
-    //     .map { type, log ->
-    //         tuple(type, log)
-    //     }
-    //     .groupTuple()
-    // REPORTREE_LOG(reportree_log_ch)
+        if (params.anonymous) {
+            ANONYMISED_REPORTREE_TSV(reportree_schema_ch)
+            reportree_schema_ch = ANONYMISED_REPORTREE_TSV.out.cgmlst
+        }
+        
+        // Create input tuples for TSV preparation
+        reportree_prepare_ch = comparisons_ch
+            .combine(reportree_schema_ch)
+            .map { comparison, genes, nb, previous, ncbi, nomenclature, previous_metadata, ncbi_metadata ->
+                tuple(
+                    previous_metadata,
+                    ncbi_metadata,
+                    comparison,
+                    genes,
+                    nb,
+                    previous,
+                    ncbi,
+                    nomenclature
+                )
+            }
+
+        CGMLST_TSV_REPORTREE(reportree_prepare_ch)
+
+        // Create input tuples for GrapeTree
+        reportree_merged_ch = CGMLST_TSV_REPORTREE.out.cgmlst_exp
+            .combine(metadata_nopath)
+
+        MERGE_METADATA(reportree_merged_ch)
+
+        CGMLST_REPORTREE(MERGE_METADATA.out)
+
+
+        // ---------------------------
+        // CGMLST - Logs
+        // ---------------------------
+        cgmlst_log_ch = CGMLST_TSV_GRAPETREE.out.log
+            .mix(CGMLST_GRAPETREE.out.log)
+            .mix(CGMLST_TSV_REPORTREE.out.log)
+            .mix(CGMLST_REPORTREE.out.log)
+            .groupTuple(by: 0)
+        CGMLST_LOG(cgmlst_log_ch)
+
+        ch_done = ch_done.mix(CGMLST_LOG.out.done)
+    }
 }
