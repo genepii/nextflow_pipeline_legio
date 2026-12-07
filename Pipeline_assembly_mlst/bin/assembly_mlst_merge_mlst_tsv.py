@@ -7,14 +7,17 @@ Processing rules:
 
 1. If previous metadata is missing (--old-meta None):
    - Copy the complete new metadata file.
-   - Set Seq_ID and Analyse_ID to the current values.
+   - Set Seq_ID to the extracted sequencing date (or "NA" if unavailable).
+   - Set Analyse_ID to the current analysis date.
    - Merge all new cgMLST profiles with the previous profiles.
    - Replace previous profiles when their IDs are present in the new TSV.
 
 2. If previous metadata is available:
    - Add IDs that do not exist in previous metadata.
    - Replace existing metadata when the previous Seq_ID is missing
-     or older than the current Seq_ID.
+     or older than the current Seq_ID, when a current sequencing date exists.
+   - If no current sequencing date is available, preserve existing metadata
+     with a populated Seq_ID.
    - Otherwise, preserve the previous metadata.
    - Apply exactly the same add/replace/preserve decisions to cgMLST profiles.
    - The absence of previous cgMLST profiles does not modify metadata decisions.
@@ -27,6 +30,7 @@ Warnings:
 """
 
 import argparse
+import re
 from datetime import datetime
 
 import pandas as pd
@@ -164,6 +168,35 @@ def validate_date_argument(value, argument_name):
     return value
 
 
+def extract_seq_id_date(value):
+    """Extract the first valid YYYYMMDD date found in a sequencing ID.
+
+    Return "NA" when the sequencing ID does not contain a valid date.
+    A date must be exactly eight consecutive digits and must be a valid
+    calendar date.
+    """
+    value = str(value).strip()
+
+    # Accept a sequencing ID that is already a valid YYYYMMDD date.
+    try:
+        datetime.strptime(value, "%Y%m%d")
+        return value
+    except ValueError:
+        pass
+
+    # Search for an eight-digit date embedded in the sequencing ID.
+    candidates = re.findall(r"(?<!\d)\d{8}(?!\d)", value)
+
+    for candidate in candidates:
+        try:
+            datetime.strptime(candidate, "%Y%m%d")
+            return candidate
+        except ValueError:
+            continue
+
+    return "NA"
+
+
 def ensure_date_columns(df):
     """Add missing date columns to metadata."""
     df = df.copy()
@@ -254,7 +287,8 @@ def update_metadata(
     """
     new_meta = ensure_date_columns(new_meta)
 
-    # Assign the current analysis and sequencing identifiers to all new rows.
+    # Assign the current sequencing and analysis identifiers to all new rows.
+    # seq_id is "NA" when no valid date could be extracted.
     new_meta["Seq_ID"] = seq_id
     new_meta["Analyse_ID"] = analyse_id
 
@@ -286,7 +320,13 @@ def update_metadata(
     }
 
     accepted_ids = set()
-    current_seq_date = datetime.strptime(seq_id, "%Y%m%d")
+
+    # A missing current sequencing date cannot be compared with previous dates.
+    current_seq_date = (
+        datetime.strptime(seq_id, "%Y%m%d")
+        if not is_missing(seq_id)
+        else None
+    )
 
     for sample_id, new_row in new_meta.iterrows():
 
@@ -313,6 +353,10 @@ def update_metadata(
         # regardless of whether Analyse_ID is populated.
         if is_missing(old_seq_id):
             should_replace = True
+
+        elif current_seq_date is None:
+            # Without a current date, preserve existing metadata with a date.
+            should_replace = False
 
         else:
             previous_seq_date = validate_date(
@@ -544,7 +588,10 @@ def parse_arguments():
     parser.add_argument(
         "--seq-id",
         required=True,
-        help="Current sequencing date in YYYYMMDD format.",
+        help=(
+            "Sequencing identifier. A valid YYYYMMDD date is extracted "
+            "when present; otherwise Seq_ID is set to NA."
+        ),
     )
 
     parser.add_argument(
@@ -565,10 +612,9 @@ def main():
         "--analyse-id",
     )
 
-    seq_id = validate_date_argument(
-        args.seq_id,
-        "--seq-id",
-    )
+    # Extract a valid date from --seq-id, or use "NA" if none is found.
+    # Unlike --analyse-id, --seq-id does not have to be a date by itself.
+    seq_id = extract_seq_id_date(args.seq_id)
 
     old_tsv_missing = args.old_tsv.strip().lower() == "none"
     old_meta_missing = args.old_meta.strip().lower() == "none"
