@@ -8,6 +8,26 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+---
+
+## [v1.0.1] - 2026-12-09
+
+### Added 
+
+- Version of the pipeline in config file + CREATE_INFO().
+
+### Changed
+
+- ReadMe updated.
+
+### Fixed 
+
+- Raise an early error if the sample ID consists of exactly 4 digits, preventing downstream chewBBACA errors ("chewBBACA cannot find the original IDs in the results").
+
+---
+
+## [v1.0.0] - 2026-12-09
+
 ### Added 
 
 - Retrieve an old metadata file to merge it with the new one and save it to the local database.

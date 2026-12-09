@@ -27,6 +27,14 @@ This configuration file defines:
 
 # Execution environment
 
+## Pipeline information
+
+| Parameter | Description |
+|-----------|-------------|
+| `pipeline_version` | Version of the pipeline |
+
+---
+
 ## Singularity configuration
 
 | Parameter | Description |

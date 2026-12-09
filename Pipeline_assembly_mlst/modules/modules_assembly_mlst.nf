@@ -9,7 +9,7 @@ nextflow.enable.dsl=2
  * Validate input FASTQ files.
  * Input   : sample ID and paired-end FASTQ files
  * Output  : validation status for each sample
- * Purpose : identify empty FASTQ files before downstream analysis
+ * Purpose : identify empty FASTQ files before downstream analysis and 4 digits sample_id
  */
 process CHECK_FASTQ {
     label 'maxforks_high', 'mem_mid', 'python'
@@ -27,13 +27,21 @@ process CHECK_FASTQ {
 
     script:
     """
+    # Check that sample_id is not exactly four digits
+    if [[ "${sample_id}" =~ ^[0-9]{4}\$ ]]; then
+        echo "ERROR: sample_id '${sample_id}' must not consist of exactly four digits." >&2
+        exit 1
+    fi
+
     status="OK"
 
+    # Check R1 FASTQ
     if [ ! -s "${r1}" ] || [ \$(zcat -f "${r1}" | awk 'END { print int(NR / 4) }') -lt ${params.min_raw_seq} ]; then
         echo "${r1}" > empty_fastq.log
         status="EMPTY"
     fi
 
+    # Check R2 FASTQ
     if [ ! -s "${r2}" ] || [ \$(zcat -f "${r2}" | awk 'END { print int(NR / 4) }') -lt ${params.min_raw_seq} ]; then
         echo "${r2}" >> empty_fastq.log
         status="EMPTY"
@@ -1690,6 +1698,7 @@ process ASSEMBLY_MLST_SUMMARY_HTML  {
 */
 process CREATE_INFO {
     input:
+        val(pipeline_version)
         val(suffix)
         val(input_dir)
         val(result)
@@ -1792,6 +1801,7 @@ process CREATE_INFO {
     script:
     """
     assembly_mlst_create_info.sh \
+        "${pipeline_version}" \
         "${suffix}" \
         "${input_dir}" \
         "${result}" \

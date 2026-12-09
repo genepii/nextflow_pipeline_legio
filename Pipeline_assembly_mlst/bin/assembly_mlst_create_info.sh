@@ -1,148 +1,149 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-if [ "$#" -ne 81 ]; then
-    echo "ERROR: 81 arguments expected, got $#"
+if [ "$#" -ne 82 ]; then
+    echo "ERROR: 82 arguments expected, got $#"
     exit 1
 fi
 
 # -------------------------
 # Core paths
 # -------------------------
-suffix="${1}"
-input_dir="${2}"
-result_dir="${3}"
+pipeline_version="${1}"
+suffix="${2}"
+input_dir="${3}"
+result_dir="${4}"
 
 # -------------------------
 # Flags
 # -------------------------
-paired_end="${4}"
-adapters="${5}"
-decontamination="${6}"
-downsampling="${7}"
-momps="${8}"
-snpeff_other="${9}"
+paired_end="${5}"
+adapters="${6}"
+decontamination="${7}"
+downsampling="${8}"
+momps="${9}"
+snpeff_other="${10}"
 
-bbtools_downsampled="${10}"
+bbtools_downsampled="${11}"
 
 # -------------------------
 # FASTP
 # -------------------------
-min_quality="${11}"
-min_length="${12}"
+min_quality="${12}"
+min_length="${13}"
 
 # -------------------------
 # BBWRAP
 # -------------------------
-bbwrap_ref="${13}"
-bbwrap_path="${14}"
-bbwrap_min_id="${15}"
-bbwrap_max_indel="${16}"
-bbwrap_bwr="${17}"
-bbwrap_bw="${18}"
-bbwrap_min_hits="${19}"
-bbwrap_qtrim="${20}"
-bbwrap_trimq="${21}"
-bbwrap_qin="${22}"
+bbwrap_ref="${14}"
+bbwrap_path="${15}"
+bbwrap_min_id="${16}"
+bbwrap_max_indel="${17}"
+bbwrap_bwr="${18}"
+bbwrap_bw="${19}"
+bbwrap_min_hits="${20}"
+bbwrap_qtrim="${21}"
+bbwrap_trimq="${22}"
+bbwrap_qin="${23}"
 
 # -------------------------
 # KRAKEN2
 # -------------------------
-kraken2_db="${23}"
-format_mpa="${24}"
+kraken2_db="${24}"
+format_mpa="${25}"
 
 # -------------------------
 # ELGATO
 # -------------------------
-spp_target="${25}"
-min_ratio_target="${26}"
-min_ratio_legio="${27}"
-min_ratio_legia="${28}"
-elgato_depth="${29}"
-elgato_kmers="${30}"
+spp_target="${26}"
+min_ratio_target="${27}"
+min_ratio_legio="${28}"
+min_ratio_legia="${29}"
+elgato_depth="${30}"
+elgato_kmers="${31}"
 
 # -------------------------
 # MINIMAP2
 # -------------------------
-minimap_ref="${31}"
-minimap_frag="${32}"
-minimap_optF="${33}"
-minimap_optk="${34}"
-minimap_optw="${35}"
-minimap_optA="${36}"
-minimap_optB="${37}"
-minimap_optO="${38}"
-minimap_optE="${39}"
-minimap_optr="${40}"
-minimap_optp="${41}"
-minimap_optN="${42}"
-minimap_optf="${43}"
-minimap_optn="${44}"
-minimap_optm="${45}"
-minimap_opts="${46}"
-minimap_optg="${47}"
-minimap_optheap="${48}"
-minimap_optsec="${49}"
+minimap_ref="${32}"
+minimap_frag="${33}"
+minimap_optF="${34}"
+minimap_optk="${35}"
+minimap_optw="${36}"
+minimap_optA="${37}"
+minimap_optB="${38}"
+minimap_optO="${39}"
+minimap_optE="${40}"
+minimap_optr="${41}"
+minimap_optp="${42}"
+minimap_optN="${43}"
+minimap_optf="${44}"
+minimap_optn="${45}"
+minimap_optm="${46}"
+minimap_opts="${47}"
+minimap_optg="${48}"
+minimap_optheap="${49}"
+minimap_optsec="${50}"
 
 # -------------------------
 # FREEBAYES
 # -------------------------
-freeb_targets="${50}"
-freeb_theta="${51}"
-freeb_ploidy="${52}"
-freeb_best_n="${53}"
-freeb_haplo_len="${54}"
-freeb_max_it="${55}"
-freeb_max_dep="${56}"
-freeb_min_mapqual="${57}"
-freeb_min_basequal="${58}"
-freeb_min_var="${59}"
-freeb_min_dep="${60}"
+freeb_targets="${51}"
+freeb_theta="${52}"
+freeb_ploidy="${53}"
+freeb_best_n="${54}"
+freeb_haplo_len="${55}"
+freeb_max_it="${56}"
+freeb_max_dep="${57}"
+freeb_min_mapqual="${58}"
+freeb_min_basequal="${59}"
+freeb_min_var="${60}"
+freeb_min_dep="${61}"
 
 # -------------------------
 # BCFTOOLS
 # -------------------------
-bcf_min_freq="${61}"
-bcf_qa="${62}"
+bcf_min_freq="${62}"
+bcf_qa="${63}"
 
 # -------------------------
 # SNPEFF
 # -------------------------
-snpeff_amr_config="${63}"
-snpeff_amr_scheme="${64}"
-snpeff_other_config="${65}"
-snpeff_other_scheme="${66}"
+snpeff_amr_config="${64}"
+snpeff_amr_scheme="${65}"
+snpeff_other_config="${66}"
+snpeff_other_scheme="${67}"
 
 # -------------------------
 # ASSEMBLY
 # -------------------------
-min_length_contig="${67}"
+min_length_contig="${68}"
 
 # -------------------------
 # FASTANI
 # -------------------------
-fastani_genomes="${68}"
-fastani_min="${69}"
+fastani_genomes="${69}"
+fastani_min="${70}"
 
 # -------------------------
 # REPORTREE
 # -------------------------
-rep_metadata="${70}"
-rep_partition="${71}"
-rep_interest="${72}"
-rep_zoom="${73}"
-rep_site_inclusion="${73}"
-rep_min_allele="${75}"
-rep_max_allele="${76}"
-rep_loci_called="${77}"
-rep_col_metadata="${78}"
+rep_metadata="${71}"
+rep_partition="${72}"
+rep_interest="${73}"
+rep_zoom="${74}"
+rep_site_inclusion="${74}"
+rep_min_allele="${76}"
+rep_max_allele="${77}"
+rep_loci_called="${78}"
+rep_col_metadata="${79}"
 
 # -------------------------
 # CHEWBBACA / SPECIFIC ALLELES
 # -------------------------
-lb_set_json="${79}"
-lp_set_json="${80}"
-alleles_set_json="${81}"
+lb_set_json="${80}"
+lp_set_json="${81}"
+alleles_set_json="${82}"
 
 software_track_file="pipeline_${suffix}.txt"
 
@@ -155,6 +156,7 @@ echo "LEGIONELLA ASSEMBLY + MLST CONFIGURATION"
 echo ""
 
 echo "Generated: $(date '+%d/%m/%Y %H:%M:%S')"
+echo "Pipeline version: ${pipeline_version}"
 echo ""
 
 echo "GENERAL SETTINGS"

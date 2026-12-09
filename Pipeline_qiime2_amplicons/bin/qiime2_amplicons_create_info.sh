@@ -1,52 +1,53 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-if [ "$#" -ne 31 ]; then
-    echo "ERROR: 31 arguments expected, got $#"
+if [ "$#" -ne 32 ]; then
+    echo "ERROR: 32 arguments expected, got $#"
     exit 1
 fi
 
 # -------------------------
 # Arguments
 # -------------------------
-input_dir="$1"
-result_dir="$2"
-suffix="$3"
+pipeline_version="${1}"
+input_dir="${2}"
+result_dir="${3}"
+suffix="${4}"
 
-paired_end="$4"
-all_in_one="$5"
-adapters="$6"
-denoising="$7"
+paired_end="${5}"
+all_in_one="${6}"
+adapters="${7}"
+denoising="${8}"
 
-min_quality="$8"
-min_length="$9"
+min_quality="${9}"
+min_length="${10}"
 
-trim_left_f="${10}"
-trim_left_r="${11}"
-trunc_len_f="${12}"
-trunc_len_r="${13}"
-reads_learn="${14}"
-fold_parents="${15}"
+trim_left_f="${11}"
+trim_left_r="${12}"
+trunc_len_f="${13}"
+trunc_len_r="${14}"
+reads_learn="${15}"
+fold_parents="${16}"
 
-trunc_qual="${16}"
-min_overlap="${17}"
-max_diffs="${18}"
-min_mergelenght="${19}"
+trunc_qual="${17}"
+min_overlap="${18}"
+max_diffs="${19}"
+min_mergelenght="${20}"
 
-db="${20}"
-reads="${21}"
-taxa="${22}"
+db="${21}"
+reads="${22}"
+taxa="${23}"
 
-sklearn_confidence="${23}"
-blast_identity="${24}"
-blast_maxaccepts="${25}"
-blast_query_cov="${26}"
-vsearch_identity="${27}"
-vsearch_maxaccepts="${28}"
-vsearch_query_cov="${29}"
-classifier="${30}"
+sklearn_confidence="${24}"
+blast_identity="${25}"
+blast_maxaccepts="${26}"
+blast_query_cov="${27}"
+vsearch_identity="${28}"
+vsearch_maxaccepts="${29}"
+vsearch_query_cov="${30}"
+classifier="${31}"
 
-kraken_db="${31}"
+kraken_db="${32}"
 
 software_track_file="pipeline_${suffix}.txt"
 
@@ -58,6 +59,7 @@ echo "QIIME2 - AMPLICONS ANALYSIS CONFIGURATION"
 echo ""
 
 echo "Generated: $(date '+%d/%m/%Y %H:%M:%S')"
+echo "Pipeline version: ${pipeline_version}"
 echo ""
 
 echo "GENERAL SETTINGS"

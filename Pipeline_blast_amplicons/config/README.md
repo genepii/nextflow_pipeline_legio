@@ -37,6 +37,14 @@ This configuration file defines:
 
 # Execution environment
 
+## Pipeline information
+
+| Parameter | Description |
+|-----------|-------------|
+| `pipeline_version` | Version of the pipeline |
+
+---
+
 ## User and temporary directory
 
 | Parameter | Description |

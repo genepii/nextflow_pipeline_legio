@@ -1150,6 +1150,7 @@ process CREATE_INFO {
     label 'qiime'
 
     input:
+        val(pipeline_version)
         val(input_dir)
         val(result_dir)
         val(suffix)
@@ -1195,6 +1196,7 @@ process CREATE_INFO {
     script:
     """
     qiime2_amplicons_create_info.sh \
+        "${pipeline_version}" \
         "${input_dir}" \
         "${result_dir}" \
         "${suffix}" \

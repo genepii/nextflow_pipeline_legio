@@ -213,6 +213,7 @@ workflow {
     // TRACKING CONFIG
     // ---------------------------
     CREATE_INFO(
+        params.pipeline_version,
         params.suffix,
         params.input_dir,
         params.result,

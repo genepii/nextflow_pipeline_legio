@@ -614,6 +614,7 @@ process PLOT_BLASTFILT {
 */
 process CREATE_INFO {
     input:
+        val(pipeline_version)
         val(suffix)
         val(input_dir)
         val(result)
@@ -661,6 +662,7 @@ process CREATE_INFO {
     script:
     """
     blast_amplicons_create_info.sh \
+        "${pipeline_version}" \
         "${suffix}" \
         "${input_dir}" \
         "${result}" \

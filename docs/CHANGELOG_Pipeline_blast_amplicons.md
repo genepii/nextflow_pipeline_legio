@@ -8,6 +8,22 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+---
+
+## [v1.0.1] - 2026-12-09
+
+### Added 
+
+- Version of the pipeline in config file + CREATE_INFO()
+
+### Changed
+
+- ReadMe updated
+
+---
+
+## [v1.0.0] - 2026-12-09
+
 ### Added 
 - Addition of labels for memory and CPU resources.
 - Checking that FastQ files are not empty at the start.
