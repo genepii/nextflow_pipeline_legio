@@ -1,6 +1,6 @@
 # Strain Comparison Pipeline (Nextflow)
 
-This pipeline performs comparative genomic analyses between strains defined in a metadata file containing sample IDs, sequence types (ST), collection years and origin. It automatically retrieves the corresponding FASTA and FASTQ files, validates the input list, and performs multiple complementary analyses : SNP comparison, Phylogenetic analysis and/or cgMLST analysis.
+This pipeline performs comparative genomic analyses between strains defined in a metadata file containing sample IDs, sequence types (ST), collection years and origin. It automatically retrieves the corresponding FASTA and FASTQ files, validates the input list, and performs multiple complementary analyses : SNP comparison, and/or cgMLST analysis.
 
 ```
 Pipeline_*/
@@ -13,15 +13,20 @@ Pipeline_*/
 └── workflow_*          Nextflow main workflows
 ```
 
-![Pipeline simplified DAG](../img/strain_comparison_DAG.png)
+![Pipeline simplified DAG](../img/strain-comparison_DAG.png)
 
 ---
 
 ## Features
 
-* Performs a `Snippy/Snippy-core analysis` for each comparison, allowing pairwise SNP distance estimation between strains
-* Generates `phylogenetic trees` for selected STs using external reference genomes, integrating previous and new Snippy results
-* Retrieves profiles from global ChewBBACA table and performs `cluster zoom-in analyses` on the strains included in the current comparison (ReporTree) or generates `minimum spanning trees` (GrapeTree).
+* Automatic discovery of input FASTQ and FASTA files.
+* Integration of sample metadata.
+* Flexible analysis strategies.
+* Optional adapter removal.
+* Optional anonymization of sample identifiers.
+* `SNP calling and comparison` using Snippy and Sippy Core. Pairwise SNP comparison.
+* Generation of sample overview and pairwise SNP reports (`Summary Reports`).
+* `ReporTree` and GrapeTree analyses, enriched with associated metadata and NCBI cgMLST profiles.
 * Produces a summary file listing all software used and their parameters (softwaresTrackfile)
 * Full execution details available via `--help`
 
@@ -105,7 +110,7 @@ By default :
 
 * `-l, --cluster` : Performs the clustering step based on cgMLST profiles and adds the samples present in the database (True, `by default`) or not (False)
 
-* `-n, --anonymous` : Anonymises the outputs from the various stages to remove sensitive identifiers
+* `-n, --anonymous` : Anonymises the outputs from the various stages to remove sensitive identifiers (True) or not (False, `by default`)
 
 #### Help to developpers
 

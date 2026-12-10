@@ -16,6 +16,7 @@ display_help() {
 	echo >&2
  	echo >&2
  	echo "   -d,--seq_id    [str]           SEQUENCING_ID, locally a date in format YYYYMMDD, Required" >&2
+	echo >&2
  	echo "   -c,--config    [path]          nextflow config file to use, by default : 
                                                 <nextflow_folder>/config/qiime2_amplicons.config" >&2
  	echo "   -i,--input     [path]          folder containing the sequencing data, by default : 
@@ -25,9 +26,10 @@ display_help() {
  	echo "   -m,--tmp       [path]          temporary folder where the input files will be stored, by default : 
                                                 /srv/scratch/iai/bachcl/Raw_fastq/Legionella/23S-5S/{sequencing_ID}" >&2
  	echo "   -s,--save      [path]          folder where the input files will be saved, by default : 
-                                                /srv/autofs/nfs4/cluqumngs/TMP_IAI/04_CNR_Legionella/Raw_fastq/23S-5S/{sequencing_ID}" >&2
+                                                /srv/net/cluqumngs/TMP_IAI/04_CNR_Legionella/Raw_fastq/23S-5S/{sequencing_ID}" >&2
  	echo "   -o,--output    [path]          folder where the final output files will be written, by default : 
-                                                /srv/autofs/nfs4/cluqumngs/TMP_IAI/04_CNR_Legionella/NGS_results/23S-5S/{sequencing_ID}/{analyse_ID}_Qiime2-amplicons" >&2
+                                                /srv/net/cluqumngs/TMP_IAI/04_CNR_Legionella/NGS_results/23S-5S/{sequencing_ID}/{analyse_ID}_Qiime2-amplicons" >&2
+ 	echo >&2
  	echo "   -pe,--paired   [True/False]    PE (True) or SE (False) Illumina sequencing, by default : True" >&2
  	echo "   -a,--all       [True/False]    analyse all the data in a single file (True) or separately (False), by default : True" >&2
  	echo "   -t,--adapters  [True/False]    remove Illumina adaptaters, by default : True" >&2
@@ -43,17 +45,20 @@ usage() {
     echo ""
     echo "Options:"
     echo "  -d, --seq_id   Sequencing ID (required)"
+    echo ""
     echo "  -i, --input    Input folder"
     echo "  -c, --config   Config file"
     echo "  -o, --output   Output folder"
     echo "  -s, --save     Save folder"
     echo "  -m, --tmp      Temporary folder"
     echo "  -w, --work     Work folder"
+    echo ""
     echo "  -pe, --paired  Paired-end (True/False)"
     echo "  -a, --all      One or separately (True/False)"
     echo "  -t, --adapters Remove Illumina adapters (True/False)"
     echo "  -e, --denoise  Dada2 denoising (True) or Vsearch deduplicated (False)"
     echo "  -l, --classif  Classifier choice (blast, sklearn, vsearch)"
+    echo ""
     echo "  -h, --help     Help"
 }
 
@@ -73,12 +78,18 @@ all_in_one=""
 adapters=""
 analyse_id=""
 
-## Default values
+## Variables fixed
+analyse_id=$(date +%Y%m%d)
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+mail_sender=$(getent passwd "${USER}" | cut -d ':' -f 5)
+mailing_list="christophe.ginevra@chu-lyon.fr,aurelie.peticca@chu-lyon.fr,GHE.CNR-LEGIO@chu-lyon.fr"
+
+
+## Default values
 config_file="${script_dir}/config/qiime2_amplicons.config"
 
-output_folder_prefix="/srv/autofs/nfs4/cluqumngs/TMP_IAI/04_CNR_Legionella/NGS_results/23S-5S"
-save_folder_prefix="/srv/autofs/nfs4/cluqumngs/TMP_IAI/04_CNR_Legionella/Raw_fastq/23S-5S"
+output_folder_prefix="/srv/net/cluqumngs/TMP_IAI/04_CNR_Legionella/NGS_results/23S-5S"
+save_folder_prefix="/srv/net/cluqumngs/TMP_IAI/04_CNR_Legionella/Raw_fastq/23S-5S"
 tmp_folder_prefix="/srv/scratch/iai/bachcl/Raw_fastq/Legionella/23S-5S"
 work_folder_prefix="/srv/scratch/iai/bachcl/result/Legionella/23S-5S"
 paired_end="true"
@@ -86,7 +97,7 @@ all_in_one="true"
 adapters="true"
 denoising="false"
 classifier="sklearn"
-analyse_id=$(date +%Y%m%d)
+
 
 ## User values
 ### Check args presence
@@ -220,6 +231,7 @@ result_folder="${work_folder_prefix}/${sequencing_id}/${analyse_id}_Qiime2-ampli
 ## Variables for launching nextflow
 pipeline_file="${script_dir}/workflow_qiime2_amplicons.nf"
 nf_exec="${script_dir}/../nextflow_25.10.4"
+nextflow_error_log="${result_folder}/LOGS/nextflow_${sequencing_id}_${analyse_id}.log"
 
 echo "START ---------------------------------------------------------------------------------------------------------------------"
 echo ""
@@ -262,8 +274,36 @@ echo "Start: $(date '+%d/%m/%Y %H:%M:%S')"
 echo ""
 
 ### Notification
-# echo "L'analyse QIIME2 AMPLICONS du run Legionella-Amplicons-${sequencing_id} est en cours" \
-# | mail -s "Analyse QIIME2 Legionella-Amplicons-${sequencing_id}" christophe.ginevra@chu-lyon.fr GHE.CNR-LEGIO@chu-lyon.fr
+mail_body=$(cat <<EOF
+Bonjour,
+
+Ceci est un message automatique généré par le pipeline QIIME2-Amplicons.
+Merci de ne pas répondre à cet e-mail.
+
+L'analyse QIIME2-Amplicons du run Legionella-Amplicons-${sequencing_id} vient de débuter.
+
+Informations sur l'analyse
+- Pipeline : QIIME2-Amplicons
+- Organisme : Legionella-Amplicons
+- Run : ${sequencing_id}
+- Statut : En cours
+- Date de lancement : $(date '+%d/%m/%Y %H:%M:%S')
+- Serveur : $(hostname)
+- Utilisateur ayant lancé l'analyse : ${mail_sender}
+
+Les résultats seront disponibles dans le dossier une fois l'analyse terminée:
+${output_folder}
+
+Un nouvel e-mail sera envoyé à la fin de l'analyse.
+
+Cordialement,
+Le pipeline QIIME2-Amplicons
+EOF
+)
+echo -e "${mail_body}" \
+    | mail -a "Content-Type: text/plain; charset=UTF-8" \
+        -s "DEBUT : QIIME2-Amplicons Legionella-Amplicons-${sequencing_id} (email automatique)" ${mailing_list}
+
 
 if ! k5start -U -f /home/chu-lyon.fr/ginevrach/login.kt \
     -- "${nf_exec}" \
@@ -280,9 +320,58 @@ if ! k5start -U -f /home/chu-lyon.fr/ginevrach/login.kt \
     --classifier "${classifier}" \
     --denoising "${denoising}" \
     -with-trace "${result_folder}/LOGS/nextflow_${sequencing_id}_${analyse_id}.txt" \
-    -with-report "${result_folder}/LOGS/nextflow_${sequencing_id}_${analyse_id}.html"
+    -with-report "${result_folder}/LOGS/nextflow_${sequencing_id}_${analyse_id}.html" \
+    2>&1 | tee "${nextflow_error_log}"
 then
-    LOG="error"
+    nextflow_status=0
+else
+    nextflow_status=${PIPESTATUS[0]}
+fi
+
+### Notification
+if [[ "${nextflow_status}" -ne 0 ]]; then
+
+    echo "ERROR: QIIME2-Amplicons analysis has failed (exit code: ${nextflow_status})" >&2
+    mail_body=$(cat <<EOF
+Bonjour,
+
+Ceci est un message automatique généré par le pipeline QIIME2-Amplicons.
+Merci de ne pas répondre à cet e-mail.
+
+L'analyse QIIME2-Amplicons du run Legionella-Amplicons-${sequencing_id} a échoué.
+
+Informations sur l'analyse :
+- Pipeline : QIIME2-Amplicons
+- Organisme : Legionella-Amplicons
+- Run : ${sequencing_id}
+- Statut : Échec
+- Code de sortie : ${nextflow_status}
+- Date d'échec : $(date '+%d/%m/%Y %H:%M:%S')
+- Serveur : $(hostname)
+- Utilisateur ayant lancé l'analyse : ${mail_sender}
+
+Informations de diagnostic :
+- Fichier de log : ${nextflow_error_log}
+
+Dernières lignes de sortie Nextflow (100 dernières lignes) :
+----------------------------------------------------------------------
+$(tail -n 100 "${nextflow_error_log}")
+----------------------------------------------------------------------
+
+L'analyse n'a pas pu être menée à son terme.
+Veuillez consulter le fichier de log indiqué ci-dessus pour identifier l'origine de l'erreur.
+
+Cordialement,
+Le pipeline QIIME2-Amplicons
+EOF
+)
+
+    echo -e "${mail_body}" \
+        | mail -a "Content-Type: text/plain; charset=UTF-8" \
+            -s "ERREUR : QIIME2-Amplicons Legionella-Amplicons-${sequencing_id} (email automatique)" \
+            ${mailing_list}
+
+    exit "${nextflow_status}"
 fi
 
 chmod -R 777 "${result_folder}" 2>/dev/null
@@ -321,7 +410,32 @@ echo "End: $(date '+%d/%m/%Y %H:%M:%S')"
 echo ""
 
 ### Notification
-# echo "L'analyse QIIME2 AMPLICONS du run Legionella-Amplicons-${sequencing_id} est disponible ici : ${output_folder}" \
-# | mail -s "Analyse QIIME2 Legionella-Amplicons-${sequencing_id}" christophe.ginevra@chu-lyon.fr GHE.CNR-LEGIO@chu-lyon.fr
+mail_body=$(cat <<EOF
+Bonjour,
+
+Ceci est un message automatique généré par le pipeline QIIME2-Amplicons.
+Merci de ne pas répondre à cet e-mail.
+
+L'analyse QIIME2-Amplicons du run Legionella-Amplicons-${sequencing_id} est terminée.
+
+Informations sur l'analyse
+- Pipeline : QIIME2-Amplicons
+- Organisme : Legionella-Amplicons
+- Run : ${sequencing_id}
+- Statut : Terminé
+- Date de fin : $(date '+%d/%m/%Y %H:%M:%S')
+- Serveur : $(hostname)
+- Utilisateur ayant lancé l'analyse : ${mail_sender}
+
+Les résultats de l'analyse sont désormais disponibles dans le dossier suivant :
+${output_folder}
+
+Cordialement,
+Le pipeline QIIME2-Amplicons
+EOF
+)
+echo -e "${mail_body}" \
+    | mail -a "Content-Type: text/plain; charset=UTF-8" \
+        -s "FIN : QIIME2-Amplicons Legionella-Amplicons-${sequencing_id} (email automatique)" ${mailing_list}
 
 echo "END -----------------------------------------------------------------------------------------------------------------------"

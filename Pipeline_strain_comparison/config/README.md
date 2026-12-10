@@ -19,7 +19,7 @@ This configuration file defines:
 > ```groovy
 > // -----------------------------------------------------------------------------
 > // Notes : Settings below are set by the `start_XXX.sh` script;
-> //     values shown are indicative only and apply if the script is run directly.
+> // values shown are indicative only and apply if the script is run directly.
 > // -----------------------------------------------------------------------------
 > ```
 >
@@ -36,6 +36,14 @@ This configuration file defines:
 ---
 
 # Execution environment
+
+## Pipeline information
+
+| Parameter | Description |
+|-----------|-------------|
+| `pipeline_version` | Version of the pipeline |
+
+---
 
 ## User and temporary directory
 
@@ -109,44 +117,42 @@ There are also labels to specify CPU usage, memory usage and the number of forks
 
 ## General parameters
 
-| Parameter       | Description                                                                                                                         |
+| Parameter | Description  |
 | --------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `comparison_id` | Sequencing run identifier, usually corresponding to a date (`YYYYMMDD`) (STR).                                                      |
-| `analyse_id`    | Analysis identifier automatically generated from the current date (`yyyyMMdd`) (STR).                                               |
-| `analyse_ID`    | Analysis identifier used in output file and directory names (STR).                                                                  |
-| `suffix`        | Sequencing run identifier used as a suffix for input and output paths (STR).                                                        |
-| `input`         | Path to the input directory containing the sequencing data for the comparison (STR).                                                |
-| `result`        | Path to the output directory where analysis results are stored (STR).                                                               |
-| `adapters`      | Enables or disables adapter-related analysis path selection (true/false).                                                                 |
-| `rep_zoom`      | Defines the sample subset used for the analysis: `all`, `none`, `analyse`, a single sample ID, or comma-separated sample IDs (STR). |
+| `comparison_id` | Sequencing run identifier, usually corresponding to a date (`YYYYMMDD`) (STR). |
+| `analyse_id`    | Analysis identifier automatically generated from the current date (`yyyyMMdd`) (STR). |
+| `analyse_ID`    | Analysis identifier used in output file and directory names (STR).   |
+| `suffix` | Sequencing run identifier used as a suffix for input and output paths (STR). |
+| `input`  | Path to the input directory containing the sequencing data for the comparison (STR).  |
+| `result` | Path to the output directory where analysis results are stored (STR). |
+| `adapters`  | Enables or disables adapter-related analysis path selection (true/false).  |
+| `rep_zoom`  | Defines the sample subset used for the analysis: `all`, `none`, `analyse`, a single sample ID, or comma-separated sample IDs (STR). |
 | `anonymous`   | Enables the anonymisation of GLIMS numbers in the results (true/false). |
 | `intra_snippy`   | Run the SNP analysis between samples in the same comparison (true/false). |
-| `st_snippy`   | Run the SNP analysis on samples from the same ST as those listed in snippy_ref.st (true/false). |
 | `clustering`   | Runs the cgMLST analysis of the samples for each scheme specified in chewbbaca_set (true/false). |
 | `metadata`   | Path to the TSV metadata file describing the strains included in the analysis (STR). |
-| `snippy_dir` | Root directory containing Snippy databases and reference genomes (STR).              |
 
 ---
 
 # FASTA research parameters
 
-| Parameter      | Description                                                                              |
+| Parameter  | Description |
 | -------------- | ---------------------------------------------------------------------------------------- |
-| `path_fasta`   | List of directories searched for FASTA files (LIST).                                     |
+| `path_fasta`   | List of directories searched for FASTA files (LIST).  |
 | `fasta_prefix` | Prefix pattern used to filter FASTA files. `false` disables prefix filtering (BOOL/STR). |
 | `fasta_suffix` | Suffix pattern used to filter FASTA files. `false` disables suffix filtering (BOOL/STR). |
-| `fasta_ext`    | List of accepted FASTA file extensions (LIST).                                           |
+| `fasta_ext`    | List of accepted FASTA file extensions (LIST). |
 
 ---
 
 # FASTQ research parameters
 
-| Parameter      | Description                                                                                                          |
+| Parameter  | Description |
 | -------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `path_fastq`   | List of directories searched for FASTQ files (LIST).                                                                 |
-| `fastq_prefix` | Prefix pattern used to filter FASTQ files. `false` disables prefix filtering (BOOL/STR).                             |
+| `path_fastq`   | List of directories searched for FASTQ files (LIST).  |
+| `fastq_prefix` | Prefix pattern used to filter FASTQ files. `false` disables prefix filtering (BOOL/STR). |
 | `fastq_suffix` | List of patterns used to identify paired-end FASTQ files, including `_R1/_R2` and `_1/_2` naming conventions (LIST). |
-| `fastq_ext`    | List of accepted FASTQ file extensions (LIST).                                                                       |
+| `fastq_ext`    | List of accepted FASTQ file extensions (LIST).  |
 
 ---
 
@@ -161,52 +167,33 @@ There are also labels to specify CPU usage, memory usage and the number of forks
 
 # Snippy parameters
 
-| Parameter     | Description                                                                                                                                 |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| `snippy_ref`  | List of sequence-type-specific Snippy configurations, including the ST identifier (st), previous results directory (previous), and reference genome (ref) (LIST). |
-| `snippy_opts` | Additional command-line options passed to Snippy (STR).                                                                                     |
-
----
-
-# IQ-TREE paramaters 
-
-| Parameter          | Description                                                                                |
-| ------------------ | ------------------------------------------------------------------------------------------ |
-| `iqtree_bootstrap` | Number of standard nonparametric bootstrap replicates used to assess branch support (INT). |
-| `iqtree_alrt`      | Number of SH-aLRT replicates used to assess branch support (INT).                          |
-| `iqtree_model`     | Evolutionary substitution model used for phylogenetic inference (STR).                     |
-| `iqtree_color_by`  | Metadata column used to assign colors to samples in the phylogenetic tree (STR).           |
-
----
-
-# Gubbins parameters
-
-| Parameter         | Description                                                            |
-| ----------------- | ---------------------------------------------------------------------- |
-| `gubbins_percent` | Percentage threshold used by Gubbins for recombination analysis (INT). |
+| Parameter | Description |
+|-----------|-------------|
+| `snippy_opts` | Additional command-line options passed to Snippy. |
 
 ---
 
 # chewBBACA parameters
 
-| Parameter       | Description                                                                                                                                                               |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+| Parameter | Description |
+|-----------|-------------|
 | `chewbbaca_set` | List of chewBBACA analysis configurations, including the number of loci, gene schema, previous results, nomenclature, and Grapetree/ReporTree activation settings (LIST). |
-| `st`            | Sequence type associated with the chewBBACA configuration (INT).                                                                                                          |
-| `nb`            | Number of loci in the cgMLST schema (INT).                                                                                                                                |
-| `genes`         | Path to the chewBBACA gene schema (STR).                                                                                                                                  |
-| `previous`      | Path to previous chewBBACA or ReporTree results used as input/reference data (STR).                                                                                       |
-| `previous_ncbi` | Path to previous chewBBACA or ReporTree results of NCBI samples to merge with input/reference                                                                             |
-| `nomenclature`  | Path to the nomenclature/partition file, or `none` when no nomenclature file is used (STR).                                                                               |
-| `remove`  | Flag the genes where at least one sample, but not all, has no associated allele (0 in the matrix) (true/false).                                                                               |
-| `grapetree`     | Enables or disables Grapetree analysis for the corresponding chewBBACA dataset (true/false).                                                                                    |
-| `reportree`     | Enables or disables ReporTree analysis for the corresponding chewBBACA dataset (true/false).                                                                                    |
+| `nb` | Number of loci in the cgMLST schema (INT). |
+| `genes` | Path to the chewBBACA gene schema (STR).    |
+| `previous` | Path to previous cgMLST profiles used as database (STR). |
+| `previous_metadata` | Path to the metadata file associated to previous cgMLST profiles (STR). |
+| `ncbi` | Path to NCBI cgMLST profiles (STR). |
+| `ncbi_metadata` | Path to the metadata file associated to NCBI cgMLST profiles (STR). |
+| `nomenclature`  | Path to the nomenclature file (=ReporTree partition), or `none` when no nomenclature file is used (STR).  |
+| `grapetree` | Enables or disables Grapetree analysis for the corresponding cgMSLT dataset (true/false). |
+| `reportree` | Enables or disables ReporTree analysis for the corresponding cgMSLT dataset (true/false). |
 
 ---
 
 # Grapetree parameters
 
-| Parameter     | Description                                    |
+| Parameter | Description |
 | ------------- | ---------------------------------------------- |
 | `grape_model` | Clustering/tree model used by Grapetree (STR). |
 
@@ -214,17 +201,17 @@ There are also labels to specify CPU usage, memory usage and the number of forks
 
 # ReporTree parameters 
 
-| Parameter            | Description                                                                                                        |
+| Parameter | Description  |
 | -------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `rep_interest`       | Threshold or cluster identifier(s) of interest for ReporTree analysis. Can be a single value or a list (INT/LIST). |
-| `rep_site_inclusion` | Minimum proportion of included sites required for the analysis (FLOAT).                                            |
-| `rep_min_allele`     | Minimum number of allelic differences used to define the cluster level. `none` considers all clusters (INT/STR).   |
-| `rep_max_allele`     | Maximum number of allelic differences considered. `none` uses the cluster defined by `rep_min_allele` (INT/STR).   |
-| `rep_loci_called`    | Minimum proportion of loci that must be called for a sample to be included (FLOAT).                                |
-| `rep_col_metadata`   | Metadata column used by ReporTree for sample annotation/grouping (STR).                                            |
-| `rep_col_report`     | Metadata column to report during grouping (STR).                                                                   |
-| `rep_model`          | Clustering model used by ReporTree (STR).                                                                          |
-| `rep_analysis`       | Analysis method used by ReporTree (STR).                                                                           |
+| `rep_interest` | Threshold or cluster identifier(s) of interest for ReporTree analysis. Can be a single value or a list (INT/LIST). |
+| `rep_site_inclusion` | Minimum proportion of included sites required for the analysis (FLOAT).  |
+| `rep_min_allele` | Minimum number of allelic differences used to define the cluster level. `none` considers all clusters (INT/STR).   |
+| `rep_max_allele` | Maximum number of allelic differences considered. `none` uses the cluster defined by `rep_min_allele` (INT/STR).   |
+| `rep_loci_called`    | Minimum proportion of loci that must be called for a sample to be included (FLOAT).    |
+| `rep_col_metadata`   | Metadata column used by ReporTree for sample annotation/grouping (STR).  |
+| `rep_col_report` | Metadata column to report during grouping (STR).    |
+| `rep_model`   | Clustering model used by ReporTree (STR).    |
+| `rep_analysis` | Analysis method used by ReporTree (STR). |
 
 ---
 

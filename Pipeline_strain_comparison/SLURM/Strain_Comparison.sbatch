@@ -20,7 +20,7 @@ set -e
 cd ${SCRATCH}
 
 ################################################################################
-# Aim: SLURM launch for SNP + previous cgMLST nextflow pipeline                #
+# Aim: SLURM launch for SNP + previous MLST nextflow pipeline                  #
 #                                                                              #
 # Usage:  sbatch Strain_Comparison.sbatch -S {Comparison_Name} [options]       #
 # WARNING : not suitable for NGS-Web launching yet                             #

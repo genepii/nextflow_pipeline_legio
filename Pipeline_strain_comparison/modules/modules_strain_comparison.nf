@@ -1016,6 +1016,7 @@ process GENERATE_COMPARISON_REPORT {
 */
 process CREATE_INFO {
     input:
+        val(pipeline_version)
         val(suffix)
         val(input_dir)
         val(metadata)
@@ -1065,7 +1066,7 @@ process CREATE_INFO {
     }
 
     def args = [
-        suffix, input_dir, metadata, result,
+        pipeline_version, suffix, input_dir, metadata, result,
         adapters, anonymous, intra_snippy, clustering,
         path_fasta, fasta_prefix, fasta_suffix, fasta_ext,
         path_fastq, fastq_prefix, fastq_suffix, fastq_ext,

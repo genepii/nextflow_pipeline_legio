@@ -27,6 +27,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
     - Selection of analyses to run: intragroup SNPs and/or cgMLST analysis.
     - Possibility to merge NCBI/external database strain results with local ones for cgMLST.
 - Version of the pipeline in config file + CREATE_INFO()
+- Added automatic email notifications
+    - at pipeline start and completion to inform users of the analysis status.
+    - failure notification email including Nextflow exit status, execution information, log file path, and the last 100 lines of Nextflow output for troubleshooting.
 
 ### Changed
 

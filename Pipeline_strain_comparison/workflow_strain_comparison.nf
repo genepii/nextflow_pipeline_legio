@@ -59,6 +59,7 @@ workflow {
     // NB : We could use a config.json file to avoid this lengthy call, 
     // but it was decided to stick with a standard Nextflow config.txt file 
     CREATE_INFO(
+        params.pipeline_version,
         params.suffix,
         params.input,
         params.metadata,
