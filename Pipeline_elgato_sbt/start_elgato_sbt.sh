@@ -291,7 +291,7 @@ Informations sur l'analyse
 - Serveur : $(hostname)
 - Utilisateur ayant lancé l'analyse : ${mail_sender}
 
-Les résultats seront disponibles dans le dossier une fois l'analyse terminée:
+Une fois l'analyse terminée, les résultats seront disponibles dans le dossier suivant :
 ${output_folder}
 
 Un nouvel e-mail sera envoyé à la fin de l'analyse.

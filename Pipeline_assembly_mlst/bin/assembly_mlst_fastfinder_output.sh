@@ -87,32 +87,33 @@ fi
 # -------------------------
 
 # The input contains a single data row without headers.
-# Column 2 corresponds to ST.
-# Apply specific replacements exclusively to this column.
+# Apply specific replacements to all columns except column 1.
 awk -F '\t' -v OFS='\t' '
 
     NR == 1 {
-        # Replace ST values exclusively in column 2
-        if ($2 == "Novel ST*") {
-            $2 = "Novel"
-        }
-        else if ($2 == "Novel ST") {
-            $2 = "Unassigned"
-        }
-        else if ($2 == "MA?") {
-            $2 = "Heterogeneous"
-        }
-        else if ($2 == "?") {
-            $2 = "Ambiguous"
-        }
-        else if ($2 == "MD-") {
-            $2 = "Incomplete"
-        }
-        else if ($2 == "-") {
-            $2 = "Missing"
-        }
-        else if ($2 == "NAT") {
-            $2 = "Unmatched"
+        for (i = 2; i <= NF; i++) {
+
+            if ($i == "Novel ST*") {
+                $i = "Novel"
+            }
+            else if ($i == "Novel ST") {
+                $i = "Unassigned"
+            }
+            else if ($i == "MA?") {
+                $i = "Heterogeneous"
+            }
+            else if ($i == "?") {
+                $i = "Ambiguous"
+            }
+            else if ($i == "MD-") {
+                $i = "Incomplete"
+            }
+            else if ($i == "-") {
+                $i = "Missing"
+            }
+            else if ($i == "NAT") {
+                $i = "Unmatched"
+            }
         }
 
         print
@@ -120,10 +121,25 @@ awk -F '\t' -v OFS='\t' '
 
 ' "$INPUT" \
     | sed 's/\t/,/g' \
-    | sed 's/,,/,Nvx,/g' \
-    | sed 's/,0,/,FAILED,/g' \
-    | sed 's/,999,/,Nvx,/g' \
-    > "$OUTPUT"
+    | awk -F',' -v OFS=',' '
+    {
+        # Replace values in all columns except column 1
+        for (i = 2; i <= NF; i++) {
+
+            if ($i == "") {
+                $i = "Nvx"
+            }
+            else if ($i == "0") {
+                $i = "FAILED"
+            }
+            else if ($i == "999") {
+                $i = "Nvx"
+            }
+        }
+
+        print
+    }
+    ' > "$OUTPUT"
 
 # -------------------------
 # Replace sample ID and add parameters
