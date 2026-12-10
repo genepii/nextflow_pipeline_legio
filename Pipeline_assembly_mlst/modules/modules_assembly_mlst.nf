@@ -540,7 +540,6 @@ process MLST_ELGATO {
     assembly_mlst_fastfinder_output.sh \
         --input "${sample_id}_MLST.tsv" \
         --sample "${sample_id}" \
-        --desc "${params.fastfinder_desc}" \
         --params "${params.fastfinder_value}" \
         --output "${sample_id}.csv"
     """

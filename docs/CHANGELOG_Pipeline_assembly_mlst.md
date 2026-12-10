@@ -10,7 +10,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
-## [v1.0.1] - 2026-12-09
+## [v1.0.1] - 2026-12-10
 
 ### Added 
 
@@ -23,6 +23,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### Fixed 
 
 - Raise an early error if the sample ID consists of exactly 4 digits, preventing downstream chewBBACA errors ("chewBBACA cannot find the original IDs in the results").
+- Fixed Fastfinder file : 
+    - ST-specific value replacements to apply exclusively to the ST column instead of all columns, while preserving global value replacements across the entire dataset.
+    - Updated input processing to support headerless TSV files containing a single data row, removed the --desc argument.
 
 ---
 
