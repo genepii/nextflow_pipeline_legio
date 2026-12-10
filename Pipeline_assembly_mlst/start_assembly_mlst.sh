@@ -1,16 +1,9 @@
 #!/bin/bash
 
 ################################################################################
+# Aim: Launch for Assembly + cgMLST nextflow pipeline                          #
 #                                                                              #
-# start_assembly_mlst.sh version 1                                             #
-#                                                                              #
-# Aurelie PETICCA, last update: 2026-07                                        #
-# Christophe GINEVRA                                                           #
-#                                                                              #
-# Aim: Launch for Assembly + MLST nextflow pipeline                            #
-#                                                                              #
-# Usage:  start_assembly_mlst.sh sequencing_ID [options]                       #
-#                                                                              #
+# Usage:  start_assembly_mlst.sh -d {sequencing_ID} [options]                  #
 ################################################################################
 
 # Stop the script as soon as a command returns a non-zero exit code
@@ -19,7 +12,7 @@ set -u
 ################################################################################
 # Help screen
 display_help() { 
- 	echo "Usage: $0 -d sequencing_ID [options]">&2
+ 	echo "Usage: $0 -d {sequencing_ID} [options]">&2
 	echo >&2
  	echo >&2
  	echo "   -d,--seq_id    [str]           SEQUENCING_ID, locally a date in format YYYYMMDD, Required" >&2

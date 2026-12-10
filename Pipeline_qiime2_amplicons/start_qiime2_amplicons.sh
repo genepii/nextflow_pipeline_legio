@@ -1,16 +1,9 @@
 #!/bin/bash
 
 ################################################################################
-#                                                                              #
-# start_qiime2_amplicons.sh version 2                                          #
-#                                                                              #
-# Aurelie PETICCA, last update: 2026-10                                        #
-# Christophe GINEVRA, Camille JACQUELINE                                       #
-#                                                                              #
 # Aim: Launch for Qiime2 Amplicons nextflow pipeline                           #
 #                                                                              #
-# Usage:  start_qiime2_amplicons.sh -d sequencing_ID [options]                 #
-#                                                                              #
+# Usage:  start_qiime2_amplicons.sh -d {sequencing_ID} [options]               #
 ################################################################################
 
 # Stop the script as soon as a command returns a non-zero exit code
@@ -19,7 +12,7 @@ set -u
 ################################################################################
 # Help screen
 display_help() { 
- 	echo "Usage: $0 -d sequencing_ID [options]">&2
+ 	echo "Usage: $0 -d {sequencing_ID} [options]">&2
 	echo >&2
  	echo >&2
  	echo "   -d,--seq_id    [str]           SEQUENCING_ID, locally a date in format YYYYMMDD, Required" >&2

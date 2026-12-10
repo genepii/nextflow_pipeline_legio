@@ -1,16 +1,9 @@
 #!/bin/bash
 
 ################################################################################
-#                                                                              #
-# start_strain_comparison.sh version 1                                         #
-#                                                                              #
-# Aurelie PETICCA, last update: 2026-12                                        #
-# Christophe GINEVRA                                                           #
-#                                                                              #
 # Aim: Launch for Comparison of Lp strains nextflow pipeline                   #
 #                                                                              #
-# Usage:  start_strain_comparison.sh comparison_ID [options]                   #
-#                                                                              #
+# Usage:  start_strain_comparison.sh -d {comparison_ID} [options]              #
 ################################################################################
 
 # Stop the script as soon as a command returns a non-zero exit code
@@ -19,7 +12,7 @@ set -u
 ################################################################################
 # Help screen
 display_help() { 
- 	echo "Usage: $0 -d comparison_ID [options]" >&2
+ 	echo "Usage: $0 -d {comparison_ID} [options]" >&2
 	echo >&2
  	echo >&2
  	echo "   -d,--compare   [str]           COMPARISON_ID, required" >&2
