@@ -20,22 +20,15 @@ set -e
 cd ${SCRATCH}
 
 ################################################################################
+# Aim: SLURM launch for SNP + previous cgMLST nextflow pipeline                #
 #                                                                              #
-# Strain_Comparison.sbatch version 1                                           #
-#                                                                              #
-# Aurelie PETICCA, last update: 2026-08                                        #
-# Christophe GINEVRA                                                           #
-#                                                                              #
-# Aim: SLURM launch for SNP + previous MLST nextflow pipeline                  #
-#                                                                              #
-# Usage:  sbatch Strain_Comparison.sbatch -S Comparison_Name [options]         #
+# Usage:  sbatch Strain_Comparison.sbatch -S {Comparison_Name} [options]       #
 # WARNING : not suitable for NGS-Web launching yet                             #
-#                                                                              #
 ################################################################################
 
 # Help screen
 display_help() { 
-    echo "Usage: sbatch Strain_Comparison.sbatch -s Comparison_Name [options]" >&2
+    echo "Usage: sbatch Strain_Comparison.sbatch -S {Comparison_Name} [options]" >&2
     echo >&2
     echo >&2
     echo "   -S             [str]           name assigned to the comparison, corresponding to the suffix of the Strains_XXXX.txt metadata file. (required)" >&2

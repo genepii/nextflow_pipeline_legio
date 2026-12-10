@@ -20,22 +20,15 @@ set -e
 cd ${SCRATCH}
 
 ################################################################################
+# Aim: SLURM launch for Assembly + cgMLST nextflow pipeline                    #
 #                                                                              #
-# MLST-assembly.sbatch version 1                                               #
-#                                                                              #
-# Aurelie PETICCA, last update: 2026-08                                        #
-# Christophe GINEVRA                                                           #
-#                                                                              #
-# Aim: SLURM launch for Assembly + MLST nextflow pipeline                      #
-#                                                                              #
-# Usage:  sbatch MLST-assembly.sbatch -S NGS-WEB_serie [options]               #
+# Usage:  sbatch MLST-assembly.sbatch -S {NGS-WEB_serie} [options]             #
 # WARNING : if launched via NGS-WEB, only the copy in /NGS-WEB/ is used        #
-#                                                                              #
 ################################################################################
 
 # Help screen
 display_help() { 
-    echo "Usage: sbatch MLST-assembly.sbatch -S NGS-WEB_serie [options]" >&2
+    echo "Usage: sbatch MLST-assembly.sbatch -S {NGS-WEB_serie} [options]" >&2
     echo >&2
     echo >&2
     echo "   -S             [str]           NGS-WEB series, ends with date in format YYYYMMDD (required)" >&2

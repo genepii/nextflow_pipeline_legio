@@ -20,22 +20,15 @@ set -e
 cd ${SCRATCH}
 
 ################################################################################
-#                                                                              #
-# ELGATO-nestedSBT.sbatch version 1                                            #
-#                                                                              #
-# Aurelie PETICCA, last update: 2026-08                                        #
-# Christophe GINEVRA                                                           #
-#                                                                              #
 # Aim: SLURM launch for El Gato Nested SBT nextflow pipeline                   #
 #                                                                              #
-# Usage:  sbatch ELGATO-nestedSBT.sbatch -S NGS-WEB_serie [options]            #
+# Usage:  sbatch ELGATO-nestedSBT.sbatch -S {NGS-WEB_serie} [options]          #
 # WARNING : if launched via NGS-WEB, only the copy in /NGS-WEB/ is used        #
-#                                                                              #
 ################################################################################
 
 # Help screen
 display_help() { 
-    echo "Usage: sbatch ELGATO-nestedSBT.sbatch -S NGS-WEB_serie [options]" >&2
+    echo "Usage: sbatch ELGATO-nestedSBT.sbatch -S {NGS-WEB_serie} [options]" >&2
     echo >&2
     echo >&2
     echo "   -S             [str]           NGS-WEB series, ends with date in format YYYYMMDD (required)" >&2
