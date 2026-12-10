@@ -129,21 +129,16 @@ awk -F '\t' -v OFS='\t' '
 # Replace sample ID and add parameters
 # -------------------------
 
-# Replace the first field with the sample ID and append parameters
-# when provided.
 TEMP_OUTPUT="${OUTPUT}.tmp"
 
 awk -F',' -v OFS=',' \
     -v sample="$SAMPLE" \
     -v params="$PARAMS" '
     {
-        $1 = sample
-
         if (params != "") {
-            n = split(params, values, ",")
-            for (i = 1; i <= n; i++) {
-                $(NF + 1) = values[i]
-            }
+            $1 = sample OFS params
+        } else {
+            $1 = sample
         }
 
         print
