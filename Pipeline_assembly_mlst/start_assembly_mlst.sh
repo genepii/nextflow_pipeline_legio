@@ -90,6 +90,7 @@ script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 copy_folder_db="/srv/net/cluqumngs/TMP_IAI/04_CNR_Legionella/NGS_results/GLOBAL_SUMMARY"
 mail_sender=$(getent passwd "${USER}" | cut -d ':' -f 5)
 mailing_list="christophe.ginevra@chu-lyon.fr,aurelie.peticca@chu-lyon.fr,GHE.CNR-LEGIO@chu-lyon.fr"
+# mailing_list="aurelie.peticca@chu-lyon.fr"
 
 
 ## Default values
@@ -465,24 +466,29 @@ Informations sur l'analyse :
 - Utilisateur ayant lancé l'analyse : ${mail_sender}
 
 Informations de diagnostic :
+- Serveur : $(hostname)
 - Fichier de log : ${nextflow_error_log}
-
-Dernières lignes de sortie Nextflow (100 dernières lignes) :
-----------------------------------------------------------------------
-$(tail -n 100 "${nextflow_error_log}")
-----------------------------------------------------------------------
 
 L'analyse n'a pas pu être menée à son terme.
 Veuillez consulter le fichier de log indiqué ci-dessus pour identifier l'origine de l'erreur.
 
 Cordialement,
 Le pipeline Assembly-MLST
+
+
+----------------------------------------------------------------------
+100 dernières lignes de sortie Nextflow :
+----------------------------------------------------------------------
+
+
+$(tail -n 100 "${nextflow_error_log}")
+
 EOF
 )
 
     echo -e "${mail_body}" \
         | mail -a "Content-Type: text/plain; charset=UTF-8" \
-            -s "ERREUR : Assembly-MLST Legionella-${sequencing_id} (email automatique)" \
+            -s "ECHEC : Assembly-MLST Legionella-${sequencing_id} (email automatique)" \
             ${mailing_list}
 
     exit "${nextflow_status}"
