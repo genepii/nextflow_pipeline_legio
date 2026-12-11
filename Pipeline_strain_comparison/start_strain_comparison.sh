@@ -79,7 +79,7 @@ metadata_user=""
 analyse_id=$(date +%Y%m%d)
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 mail_sender=$(getent passwd "${USER}" | cut -d ':' -f 5)
-mailing_list="christophe.ginevra@chu-lyon.fr,aurelie.peticca@chu-lyon.fr"
+mailing_list="christophe.ginevra@chu-lyon.fr,camille.jacqueline@chu-lyon.fr,aurelie.peticca@chu-lyon.fr"
 # mailing_list="aurelie.peticca@chu-lyon.fr"
 
 
