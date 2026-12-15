@@ -2,77 +2,78 @@
 
 set -euo pipefail
 
-if [[ "$#" -ne 31 ]]; then
-    echo "ERROR: 31 arguments expected, got $#" >&2
+if [[ "$#" -ne 32 ]]; then
+    echo "ERROR: 32 arguments expected, got $#" >&2
     exit 1
 fi
 
 # -------------------------
 # Core paths
 # -------------------------
-suffix="${1}"
-input_dir="${2}"
-metadata="${3}"
-result_dir="${4}"
+pipeline_version="${1}"
+suffix="${2}"
+input_dir="${3}"
+metadata="${4}"
+result_dir="${5}"
 
 # -------------------------
 # Analysis strategy
 # -------------------------
-adapters="${5}"
-anonymous="${6}"
-intra_snippy="${7}"
-clustering="${8}"
+adapters="${6}"
+anonymous="${7}"
+intra_snippy="${8}"
+clustering="${9}"
 
 # -------------------------
 # FASTA discovery
 # -------------------------
-path_fasta="${9}"
-fasta_prefix="${10}"
-fasta_suffix="${11}"
-fasta_ext="${12}"
+path_fasta="${10}"
+fasta_prefix="${11}"
+fasta_suffix="${12}"
+fasta_ext="${13}"
 
 # -------------------------
 # FASTQ discovery
 # -------------------------
-path_fastq="${13}"
-fastq_prefix="${14}"
-fastq_suffix="${15}"
-fastq_ext="${16}"
+path_fastq="${14}"
+fastq_prefix="${15}"
+fastq_suffix="${16}"
+fastq_ext="${17}"
 
 # -------------------------
 # FASTP
 # -------------------------
-min_quality="${17}"
-min_length="${18}"
+min_quality="${18}"
+min_length="${19}"
 
 # -------------------------
 # SNIPPY
 # -------------------------
-snippy_opts="${19}"
+snippy_opts="${20}"
 
 # -------------------------
 # CHEWBBACA
 # -------------------------
-chewbbaca_set="${20}"
+chewbbaca_set="${21}"
 
 # -------------------------
 # GRAPETREE
 # -------------------------
-grape_model="${21}"
+grape_model="${22}"
 
 # -------------------------
 # REPORTREE
 # -------------------------
-rep_interest="${22}"
-rep_site_inclusion="${23}"
-rep_min_allele="${24}"
-rep_max_allele="${25}"
-rep_loci_called="${26}"
-rep_col_metadata="${27}"
-rep_col_report="${28}"
-rep_model="${29}"
-rep_analysis="${30}"
-rep_zoom="${31}"
+rep_interest="${23}"
+rep_site_inclusion="${24}"
+rep_min_allele="${25}"
+rep_max_allele="${26}"
+rep_loci_called="${27}"
+rep_col_metadata="${28}"
+rep_col_report="${29}"
+rep_model="${30}"
+rep_analysis="${31}"
+rep_zoom="${32}"
 
 # -------------------------
 # Output
@@ -100,6 +101,7 @@ format_flag() {
     echo "================================================================================"
     echo ""
     echo "Generated: $(date '+%d/%m/%Y %H:%M:%S %Z')"
+    echo "Pipeline version: ${pipeline_version}"
     echo ""
 
     echo "GENERAL SETTINGS"
