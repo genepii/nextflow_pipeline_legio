@@ -147,6 +147,7 @@ workflow {
                     file(row.READS_2)
                 )
             }
+            .unique()
             
         if (params.intra_snippy) {
             TRIM_FASTP(fastq_for_trim_ch)
@@ -179,6 +180,7 @@ workflow {
         // 1 sample from given comparison + reference (To search for SNPs)
         sample_ref_ch = TRIM_FASTP.out
             .combine(ref_by_comparison_ch, by: 1)
+            .unique()
             .map { comparison, sample_id, r1, r2, reference ->
                 tuple(
                     sample_id,
@@ -204,7 +206,9 @@ workflow {
                 tuple(
                     comparison,
                     reference_list[0],
-                    snippy_dir_list
+                    snippy_dir_list.findAll {
+                        it.parent.fileName.toString() == comparison
+                    }.unique()
                 )
             }
 
@@ -305,8 +309,7 @@ workflow {
                 tuple(
                     file(scheme.genes),
                     scheme.nb,
-                    file(scheme.previous),
-                    file(scheme.ncbi)
+                    file(scheme.previous)
                 )
             }
         
@@ -320,14 +323,13 @@ workflow {
         grapetree_prepare_ch = comparisons_ch
             .combine(metadata_nopath)
             .combine(grapetree_schema_ch)
-            .map { comparison, metadata, genes, nb, previous, ncbi ->
+            .map { comparison, metadata, genes, nb, previous ->
                 tuple(
                     metadata,
                     comparison,
                     genes,
                     nb,
-                    previous,
-                    ncbi
+                    previous
                 )
             }
         

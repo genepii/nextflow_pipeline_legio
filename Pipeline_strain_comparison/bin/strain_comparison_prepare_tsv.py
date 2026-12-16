@@ -11,6 +11,7 @@ The script:
     - Replaces missing allele values with 0.
     - Preserves sample IDs as strings, including leading zeros.
     - Writes a log of missing samples.
+    - Optionally keeps only samples belonging to the requested comparison.
 """
 
 import argparse
@@ -36,12 +37,13 @@ def parse_arguments():
     parser.add_argument(
         "--metadata",
         required=True,
-        help="Metadata file with samples ID."
+        help="Metadata file with sample IDs."
     )
 
     parser.add_argument(
         "--other",
-        required=True,
+        required=False,
+        default=None,
         help="NCBI cgMLST allele matrix, or 'none'."
     )
 
@@ -55,6 +57,13 @@ def parse_arguments():
         "--comparison",
         required=True,
         help="Comparison identifier."
+    )
+
+    parser.add_argument(
+        "--only",
+        type=lambda x: x.lower() in {"true", "1", "yes"},
+        default=False,
+        help="Keep only samples belonging to the requested comparison (default: False)."
     )
 
     parser.add_argument(
@@ -73,11 +82,7 @@ def parse_arguments():
 
 
 def read_tsv(filepath):
-    """
-    Read a TSV file while preserving all values as strings.
-
-    The first column is always interpreted as the sample ID.
-    """
+    """Read a TSV file while preserving all values as strings."""
 
     try:
         df = pd.read_csv(
@@ -93,10 +98,7 @@ def read_tsv(filepath):
     if len(df.columns) == 0:
         raise ValueError(f"No columns found in: {filepath}")
 
-    # Normalize the first column name.
     df = df.rename(columns={df.columns[0]: "ID"})
-
-    # Remove surrounding whitespace from IDs.
     df["ID"] = df["ID"].astype(str).str.strip()
 
     return df
@@ -112,17 +114,13 @@ def read_gene_list(filepath):
             if line.strip()
         ]
 
-    # Preserve order while removing duplicated gene names.
     return list(dict.fromkeys(genes))
 
 
 def identify_missing_samples(metadata, previous, comparison):
-    """
-    Identify metadata samples absent from the previous matrix.
-    """
+    """Identify metadata samples absent from the previous matrix."""
 
     metadata_ids = metadata["ID"].drop_duplicates()
-
     previous_ids = set(previous["ID"])
 
     missing_ids = metadata_ids[
@@ -138,6 +136,26 @@ def identify_missing_samples(metadata, previous, comparison):
     return missing
 
 
+def select_comparison_samples(metadata, previous, comparison):
+    """Keep only previous matrix samples belonging to the comparison."""
+
+    if "Comparison" not in metadata.columns:
+        raise ValueError(
+            "Metadata must contain a 'Comparison' column when --only True."
+        )
+
+    comparison_ids = set(
+        metadata.loc[
+            metadata["Comparison"].str.strip() == comparison,
+            "ID"
+        ]
+    )
+
+    return previous[
+        previous["ID"].isin(comparison_ids)
+    ].copy()
+
+
 def select_genes(df, genes):
     """Keep the ID column and requested gene columns."""
 
@@ -150,23 +168,16 @@ def select_genes(df, genes):
 
 
 def merge_matrices(previous, ncbi, genes):
-    """
-    Merge previous and NCBI matrices.
-
-    Previous values have priority for duplicated sample IDs
-    and duplicated gene columns.
-    """
+    """Merge previous and NCBI matrices, prioritizing previous values."""
 
     previous = select_genes(previous, genes)
     ncbi = select_genes(ncbi, genes)
 
-    # Keep only genes available in at least one matrix.
     selected_genes = [
         gene for gene in genes
         if gene in previous.columns or gene in ncbi.columns
     ]
 
-    # Remove duplicated sample IDs, keeping the first occurrence.
     previous = previous.drop_duplicates(
         subset="ID",
         keep="first"
@@ -177,29 +188,24 @@ def merge_matrices(previous, ncbi, genes):
         keep="first"
     )
 
-    # Build the final sample order: previous first, then NCBI.
     previous_ids = set(previous["ID"])
 
     ncbi = ncbi[
         ~ncbi["ID"].isin(previous_ids)
     ]
 
-    # Concatenate samples.
     merged = pd.concat(
         [previous, ncbi],
         ignore_index=True,
         sort=False
     )
 
-    # Ensure all requested genes are present.
     for gene in selected_genes:
         if gene not in merged.columns:
             merged[gene] = "0"
 
-    # Keep the requested gene order.
     merged = merged[["ID"] + selected_genes]
 
-    # Replace empty values with 0.
     merged = merged.replace(
         r"^\s*$",
         "0",
@@ -229,24 +235,19 @@ def main():
 
     args = parse_arguments()
 
-    # Initialize all output files before processing.
     initialize_output(args.output, header=["ID"])
     initialize_output(args.log)
 
-    # Read input files.
     metadata = read_tsv(args.metadata)
     previous = read_tsv(args.cgmlst)
-
     genes = read_gene_list(args.genes)
 
-    # Identify samples missing from the previous matrix.
     missing = identify_missing_samples(
         metadata,
         previous,
         args.comparison
     )
 
-    # Write missing samples log.
     missing.to_csv(
         args.log,
         sep="\t",
@@ -254,33 +255,30 @@ def main():
         header=False
     )
 
+    # Optionally filter samples by comparison.
+    if args.only:
+        previous = select_comparison_samples(
+            metadata,
+            previous,
+            args.comparison
+        )
+
     # Read NCBI matrix only when provided and available.
     if (
-        args.other.strip().lower() not in {"none", ""}
+        args.other
+        and args.other.strip().lower() != "none"
         and Path(args.other).is_file()
     ):
         ncbi = read_tsv(args.other)
     else:
         ncbi = pd.DataFrame(columns=["ID"])
 
-    # Use NCBI only if at least one non-empty ID exists.
-    if (
-        "ID" in ncbi.columns
-        and ncbi["ID"].str.strip().ne("").any()
-    ):
-        merged = merge_matrices(
-            previous,
-            ncbi,
-            genes
-        )
-    else:
-        merged = merge_matrices(
-            previous,
-            pd.DataFrame(columns=["ID"]),
-            genes
-        )
+    merged = merge_matrices(
+        previous,
+        ncbi,
+        genes
+    )
 
-    # Write final matrix.
     merged.to_csv(
         args.output,
         sep="\t",

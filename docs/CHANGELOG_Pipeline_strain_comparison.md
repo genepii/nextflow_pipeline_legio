@@ -6,7 +6,26 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
-## [Unreleased]
+## [1.0.2] - 2026-12-
+
+### Added
+
+- Add decompression of ReporTree zoom outputs using --unzip.
+
+### Changed
+
+- Extraction of comparison-specific samples for GrapeTree:
+    - Retain the header and metadata samples matching the exact Comparison value.
+    - Retain the header and cgMLST samples matching the exact Comparison value.
+
+### Fixed
+
+- Commentary issues.
+- Support samples shared across multiple comparisons.
+
+---
+
+## [Beta] - 2026-12-10 (1.0.1)
 
 ### Added 
 
@@ -43,6 +62,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Fixed SLURM execution issues relating to time limits and return codes.
 - Fixed issues relating to TMP_DIR and WORK_DIR during execution via SLURM.
 - Fixed issue relating to the creation of the TMP_DIR directory when launching via bash.
+- Commentary issues.
 
 ### Known issues
 

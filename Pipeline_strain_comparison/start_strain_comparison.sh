@@ -31,7 +31,7 @@ display_help() {
  	echo "   -i,--intra     [True/False]    enables the analysis of intra-group SNPs, by default : True" >&2
  	echo "   -l,--cluster   [True/False]    enables cgMLST clustering analyses, by default : True" >&2
  	echo "   -z,--zoom      [str]           enable ReporTree zoom functionality on the samples analysed (analyse, by default), none, or sample(s) ID to zoom" >&2
- 	echo "   -a,--meta      [path]          TSV file containing metadata for all the samples; must contain columns ID, ST, Year, Origin, Sequencing_ID and Comparison; by default :
+ 	echo "   -a,--meta      [path]          TSV file containing metadata for all the samples; must contain columns ID, ST, Year, Origin and Comparison; by default :
                                                 /srv/net/cluqumngs/TMP_IAI/04_CNR_Legionella/Input_analysis_nextflow/Strains_{comparison_ID}.txt" >&2
 	echo >&2
  	echo "   -h, --help                     write this report and exit" >&2
@@ -80,7 +80,6 @@ analyse_id=$(date +%Y%m%d)
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 mail_sender=$(getent passwd "${USER}" | cut -d ':' -f 5)
 mailing_list="christophe.ginevra@chu-lyon.fr,camille.jacqueline@chu-lyon.fr,aurelie.peticca@chu-lyon.fr"
-# mailing_list="aurelie.peticca@chu-lyon.fr"
 
 
 ## Default values

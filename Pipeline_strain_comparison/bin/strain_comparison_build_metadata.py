@@ -146,7 +146,7 @@ def normalize_values(metadata):
 
 def merge_metadata(fasta_file, fastq_file, output_file):
     """
-    Merge FASTA and FASTQ metadata using ID.
+    Merge FASTA and FASTQ metadata using ID and Comparison.
 
     FASTA metadata provides the main columns.
     FASTQ metadata provides READS_1 and READS_2.
@@ -167,56 +167,38 @@ def merge_metadata(fasta_file, fastq_file, output_file):
         ["ID", "READS_1", "READS_2"],
     )
 
+    # Comparison must be available in both files or neither.
+    fasta_has_comparison = "Comparison" in fasta_df.columns
+    fastq_has_comparison = "Comparison" in fastq_df.columns
+
+    if fasta_has_comparison != fastq_has_comparison:
+        raise ValueError(
+            "Comparison must be present in both FASTA and FASTQ metadata."
+        )
+
+    if not fasta_has_comparison:
+        fasta_df["Comparison"] = "NA"
+        fastq_df["Comparison"] = "NA"
+
     fasta_df = normalize_values(fasta_df)
     fastq_df = normalize_values(fastq_df)
 
-    # Keep only FASTQ columns required for the merge.
-    fastq_columns = [
-        "ID",
-        "READS_1",
-        "READS_2",
+    # Keep only the FASTQ columns required for the merge.
+    fastq_df = fastq_df[
+        ["ID", "Comparison", "READS_1", "READS_2"]
     ]
 
-    if "Comparison" in fastq_df.columns:
-        fastq_columns.append("Comparison")
-
-    fastq_df = fastq_df[fastq_columns]
-
-    # Merge metadata while preserving all samples.
+    # Merge using both sample ID and comparison.
+    # No deduplication is performed.
     merged_df = fasta_df.merge(
         fastq_df,
-        on="ID",
+        on=["ID", "Comparison"],
         how="left",
         sort=False,
-        suffixes=("", "_FASTQ"),
     )
 
-    # Use the FASTQ Comparison column when it exists.
-    if "Comparison_FASTQ" in merged_df.columns:
-        if "Comparison" in merged_df.columns:
-            merged_df["Comparison"] = merged_df[
-                "Comparison"
-            ].where(
-                merged_df["Comparison"] != "NA",
-                merged_df["Comparison_FASTQ"],
-            )
-
-            merged_df = merged_df.drop(
-                columns=["Comparison_FASTQ"]
-            )
-        else:
-            merged_df = merged_df.rename(
-                columns={"Comparison_FASTQ": "Comparison"}
-            )
-
-    # Add Comparison when it is absent from both input files.
-    if "Comparison" not in merged_df.columns:
-        merged_df["Comparison"] = "NA"
-
-    # Replace missing values in the merged metadata.
     merged_df = normalize_values(merged_df)
 
-    # Write the merged metadata, including when it has no rows.
     output_path = Path(output_file)
     output_path.parent.mkdir(
         parents=True,

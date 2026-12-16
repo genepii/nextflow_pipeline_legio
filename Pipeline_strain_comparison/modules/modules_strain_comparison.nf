@@ -263,8 +263,8 @@ process TRIM_FASTP {
 process SNP_SNIPPY {
     label 'maxforks_mid', 'mem_low', 'cpus_mid', 'snippy'
 
-    publishDir "${params.result}/dev/1_Snippy-Intragroup/${comparison}", mode: "copy",
-        pattern: "${sample_id}"
+    publishDir "${params.result}/dev/1_Snippy-Intragroup", mode: "copy",
+        pattern: "${comparison}/${sample_id}"
 
     input:
         tuple val(sample_id),
@@ -277,17 +277,19 @@ process SNP_SNIPPY {
         tuple val(sample_id),
             val(comparison),
             path(reference),
-            path("${sample_id}"),
+            path("${comparison}/${sample_id}"),
             emit: dir
 
     script:
     """
+    mkdir -p ${comparison}
+    
     snippy \
         --cpu ${task.cpus} \
         --reference ${reference} \
         --pe1 ${r1} \
         --pe2 ${r2} \
-        --outdir "${sample_id}" \
+        --outdir "${comparison}/${sample_id}" \
         ${params.snippy_opts}
     """
 }
@@ -605,14 +607,12 @@ process ANONYMISED_GRAPETREE_TSV {
     input:
         tuple path(genes_list), 
             val(nb),
-            path(previous),
-            path(ncbi)
+            path(previous)
     
     output:
         tuple path(genes_list), 
             val(nb),
             path("cgMLST-${nb}genes_ID-Anonymised.tsv"),
-            path(ncbi),
             emit: cgmlst
         path("2_${nb}genes_ID-Anonymised.log"), emit: log
 
@@ -642,8 +642,7 @@ process CGMLST_TSV_GRAPETREE {
             val(comparison),
             path(genes_list),
             val(nb),
-            path(previous),
-            path(ncbi)
+            path(previous)
 
     output:
         tuple path(metadata),
@@ -660,10 +659,10 @@ process CGMLST_TSV_GRAPETREE {
     strain_comparison_prepare_tsv.py \
         --cgmlst ${previous} \
         --metadata ${metadata} \
-        --other ${ncbi} \
         --genes ${genes_list} \
         --comparison ${comparison} \
         --output "cgMLST-${nb}genes.tsv" \
+        --only True \
         --log "2_GrapeTree_${nb}genes-${comparison}_cgMLST.log"
     """
 }
@@ -680,7 +679,7 @@ process CGMLST_GRAPETREE {
     publishDir "${params.result}/2_Clustering-cgMLST/${comparison}", mode: 'copy',
         pattern: "cgMLST-${nb}genes_GrapeTree.nwk"
     publishDir "${params.result}/2_Clustering-cgMLST/${comparison}", mode: 'copy',
-        pattern: "${metadata}"
+        pattern: "Metadata-${comparison}_${params.suffix}.tsv"
 
     input:
         tuple path(metadata), 
@@ -689,7 +688,7 @@ process CGMLST_GRAPETREE {
             path(cgmlst_tsv)
 
     output:
-        tuple path(metadata),
+        tuple path("Metadata-${comparison}_${params.suffix}.tsv"),
             val(comparison),
             val(nb),
             path("cgMLST-${nb}genes_GrapeTree.nwk"),
@@ -700,6 +699,18 @@ process CGMLST_GRAPETREE {
 
     script:
     """
+    awk -F'\t' -v comp="${comparison}" '
+        NR == 1 {
+            for (i = 1; i <= NF; i++) {
+                if (\$i == "Comparison")
+                    comp_col = i
+            }
+            print
+            next
+        }
+        \$comp_col == comp
+    ' ${metadata} > "Metadata-${comparison}_${params.suffix}.tsv"
+
     touch "2_GrapeTree_${nb}genes-${comparison}_run.log"
     touch "cgMLST-${nb}genes_GrapeTree.nwk"
 
@@ -810,6 +821,7 @@ process CGMLST_TSV_REPORTREE {
         --genes ${genes_list} \
         --comparison ${comparison} \
         --output "cgMLST-${nb}genes.tsv" \
+        --only False \
         --log "2_ReporTree_${nb}genes-${comparison}_cgMLST.log"
     """
 }
@@ -910,13 +922,13 @@ process CGMLST_REPORTREE {
                     print \$1
                 }
             ' ${user_metadata} | paste -sd "," -)
-            zoom_opts="--sample_of_interest \${samples_of_comparison} --zoom-cluster-of-interest ${params.rep_interest} --site-inclusion ${params.rep_site_inclusion}"
+            zoom_opts="--unzip --sample_of_interest \${samples_of_comparison} --zoom-cluster-of-interest ${params.rep_interest} --site-inclusion ${params.rep_site_inclusion}"
             ;;
         none)
             zoom_opts=""
             ;;
         *)
-            zoom_opts="--sample_of_interest ${params.rep_zoom} --zoom-cluster-of-interest ${params.rep_interest} --site-inclusion ${params.rep_site_inclusion}"
+            zoom_opts="--unzip --sample_of_interest ${params.rep_zoom} --zoom-cluster-of-interest ${params.rep_interest} --site-inclusion ${params.rep_site_inclusion}"
             ;;
     esac
 
