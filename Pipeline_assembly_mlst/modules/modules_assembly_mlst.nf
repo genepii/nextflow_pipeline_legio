@@ -372,8 +372,10 @@ process COUNT_FASTQ_READS {
     awk -F '\\t' 'NR==2 {gsub(/,/, "", \$4); print \$4}' stats.tsv \
         > ${sample_id}_totalreads.txt
 
-    awk -F '\\t' 'NR==2 {gsub(/,/, "", \$5); print \$5}' stats.tsv \
-    > ${sample_id}_totalbases.txt
+    awk -F '\\t' 'NR==2 {
+        gsub(/,/, "", \$5);
+        print \$5 * ${params.paired_end ? 2 : 1}
+    }' stats.tsv > ${sample_id}_totalbases.txt
     """
 }
 
